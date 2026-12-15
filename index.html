@@ -26,7 +26,7 @@
   --ease:cubic-bezier(.2,.7,.2,1);
   --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--body);font-size:16px;line-height:1.6;text-rendering:optimizeLegibility;color:var(--white);background:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img{display:block;max-width:100%}
@@ -36,7 +36,9 @@ button{font:inherit}
 html[data-lang="de"] [lang="sk"],html[data-lang="sk"] [lang="de"]{display:none!important}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus{outline:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+@media (hover:none){.btn:active,.ibtn:active,.burger:active,.lang button:active{transform:scale(.96)}.card-s:active,.job:active,.tile:active{transform:scale(.985)}}
 h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;letter-spacing:-.015em}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:clamp(11px,.25vw + 10px,12.5px);letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
 .eyebrow::before{content:"";width:22px;height:1px;background:currentColor}
@@ -67,9 +69,12 @@ h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;letter-spacing:-.015em
 .links a::after{content:"";position:absolute;left:0;bottom:0;height:1.5px;width:100%;background:var(--blue);transform:scaleX(0);transform-origin:right;transition:transform .35s var(--ease)}
 .links a:hover{color:var(--white)}.links a:hover::after{transform:scaleX(1);transform-origin:left}
 .nav-right{display:flex;align-items:center;gap:10px}
-.lang{display:flex;padding:3px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.03)}
-.lang button{min-width:40px;min-height:34px;border:0;border-radius:999px;background:none;color:var(--s4);font-family:var(--mono);font-size:12px;cursor:pointer;transition:background .25s,color .25s}
-.lang button[aria-pressed="true"]{background:var(--white);color:var(--black)}
+.lang{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);isolation:isolate}
+.lang::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--white);box-shadow:0 2px 10px -2px rgba(0,0,0,.5);transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+html[data-lang="sk"] .lang::before{transform:translateX(100%)}
+.lang button{min-width:40px;min-height:34px;border:0;border-radius:999px;background:none;color:var(--s4);font-family:var(--mono);font-size:12px;cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent;outline-offset:1px}
+.lang button[aria-pressed="true"]{color:var(--black)}
+.lang button:focus-visible{outline:2px solid var(--blue)}
 .nav .btn{min-height:44px;padding:0 20px;font-size:14px}
 .burger{display:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-2);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;align-items:center;justify-content:center;position:relative}
 .burger i{position:absolute;left:14px;right:14px;height:1.5px;background:#fff;transition:transform .35s var(--ease),opacity .2s}
@@ -753,9 +758,12 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     lang = l; root.setAttribute('data-lang', l); root.setAttribute('lang', l);
     document.querySelectorAll('[data-l]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === l)); });
     try{ localStorage.setItem('mh-lang', l); }catch(e){}
-    applyTexts(); applyLangAttrs(); render(false); splitHero(); if(typeof renderJobs === 'function' && JOBS) renderJobs();
+    applyTexts(); applyLangAttrs(); splitHero();
+    if(gal.querySelector('.tile:not(.skel)') && !loading) relabelGallery(); else render(false);
+    if(typeof renderJobs === 'function' && JOBS) renderJobs();
+    syncReveal();
     if(jobd && jobd.open && curJob) openJob(curJob);
-    if(lb.open) showLb(true);
+    if(lb.open) lbCaption();
   }
   document.querySelectorAll('[data-l]').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.getAttribute('data-l')); }); });
 
@@ -796,6 +804,15 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
   }
   var tk = document.getElementById('ticker'); tk.innerHTML += tk.innerHTML;
 
+  /* prvky druhého jazyka sa ukážu hneď (bez opätovnej animácie) */
+  function syncReveal(){
+    document.querySelectorAll('.rv:not(.in)').forEach(function(el){
+      var par = el.parentElement; if(!par || !par.querySelector(':scope > .rv.in')) return;
+      el.style.transition = 'none'; el.classList.add('in');
+      if(io) io.unobserve(el);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.transition = ''; }); });
+    });
+  }
   /* ---------- reveal ---------- */
   var io = ('IntersectionObserver' in window && !reduce) ? new IntersectionObserver(function(es){
     es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -979,6 +996,18 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     });
     more.hidden = list.length <= shown;
   }
+  function relabelGallery(){
+    var tiles = gal.querySelectorAll('.tile');
+    tiles.forEach(function(b, i){
+      var p = list[i]; if(!p) return;
+      b.setAttribute('aria-label', title(p) + (p.ort ? ', ' + p.ort : ''));
+      var im = b.querySelector(':scope > img'); if(im) im.alt = title(p);
+      var t = b.querySelector('.cap b'); if(t) t.textContent = title(p);
+      var n = b.querySelector('.cap .cnt'); if(n){ var c = p.photos.length; n.textContent = c + ' ' + (lang === 'sk' ? (c < 5 ? 'FOTKY' : 'FOTIEK') : 'FOTOS'); }
+      var ps = b.querySelector('.ph span'); if(ps) ps.textContent = T[lang].soon;
+    });
+    var e = gal.querySelector('.empty'); if(e) e.textContent = tx2('proj.empty') || T[lang].empty;
+  }
   function render(animate){
     if(animate && !reduce && gal.children.length){
       gal.classList.add('out');
@@ -1084,13 +1113,18 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
       full.alt = title(p); full.decoding = 'async';
       img.src = it.ph.thumb; full.src = it.ph.full;
     } else put(placeholder());
+    lbCaption();
+    var nx = seq[(cur + 1) % seq.length]; if(nx && nx.ph){ var pre = new Image(); pre.src = nx.ph.full; }
+  }
+  function lbCaption(){
+    var it = seq[cur]; if(!it) return; var p = it.p;
     countEl.innerHTML = '<b>' + pad(cur + 1) + '</b> / ' + pad(seq.length);
     capEl.innerHTML = '';
     var s = document.createElement('small'); s.textContent = [p.ort, p.photos.length > 1 ? (it.j + 1) + '/' + p.photos.length : ''].filter(Boolean).join(' · ');
     var t = document.createElement('b'); t.textContent = title(p);
     capEl.appendChild(s); capEl.appendChild(t);
     if(desc(p)){ var d = document.createElement('p'); d.textContent = desc(p); capEl.appendChild(d); }
-    var nx = seq[(cur + 1) % seq.length]; if(nx && nx.ph){ var pre = new Image(); pre.src = nx.ph.full; }
+    var im = media.querySelector('img'); if(im) im.alt = title(p);
   }
   function openLb(projectIndex){
     var k = 0; for(; k < seq.length; k++){ if(seq[k].pi === projectIndex) break; }
