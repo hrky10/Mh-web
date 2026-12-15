@@ -817,6 +817,15 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     if(o) shell.classList.add('scrolled'); else onScrollNav();
   }
   burger.addEventListener('click', function(){ setMenu(!body.classList.contains('menu-open')); });
+  /* logo = späť na úvod (aj keď je otvorené menu alebo už je v adrese #top) */
+  document.querySelectorAll('a.brand').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      if(body.classList.contains('menu-open')) setMenu(false);
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){}
+    });
+  });
   mobile.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ setMenu(false); }); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && body.classList.contains('menu-open')) setMenu(false); });
   window.addEventListener('resize', function(){ if(window.innerWidth > 960 && body.classList.contains('menu-open')) setMenu(false); });
