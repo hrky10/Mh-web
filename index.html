@@ -334,6 +334,41 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:#fff
   form#form .form-foot .btn{order:1;min-height:50px}
   .contact .info{gap:12px}
 }
+
+/* vlastný výber „Predmet dopytu“ */
+.xsel{position:relative}
+.xsel select{position:absolute;inset:0;opacity:0;pointer-events:none}
+.xsel-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px 10px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(10,10,10,.55);color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer;transition:border-color .25s,box-shadow .25s,background .25s}
+.xsel-btn:hover{border-color:rgba(255,255,255,.22)}
+.xsel-btn:focus-visible,.xsel.open .xsel-btn{outline:none;border-color:var(--blue);background:rgba(10,10,10,.75);box-shadow:0 0 0 4px rgba(41,171,226,.16)}
+.xsel-ico{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#3C3C3C,#1F1F1F);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.xsel-ico svg{width:18px;height:18px}
+.xsel-val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xsel-chev{flex:0 0 auto;width:18px;height:18px;color:var(--s4);transition:transform .35s var(--ease)}
+.xsel.open .xsel-chev{transform:rotate(180deg);color:var(--blue)}
+.xsel-pop{position:fixed;left:0;top:0;width:300px;z-index:96;padding:6px;border-radius:16px;background:rgba(28,29,31,.97);border:1px solid var(--line-2);box-shadow:0 30px 60px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top center;transition:opacity .25s var(--ease),transform .3s var(--ease),visibility .25s}
+.xsel-pop.open{opacity:1;visibility:visible;transform:none}
+.xsel-head{display:none}
+.xsel-list{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;overscroll-behavior:contain}
+.xsel-opt{display:flex;align-items:center;gap:12px;padding:9px 10px;white-space:nowrap;border-radius:11px;cursor:pointer;color:var(--s2);transition:background .2s,color .2s}
+.xsel-opt:hover,.xsel-opt.act{background:rgba(255,255,255,.06);color:#fff}
+.xsel-opt[aria-selected="true"]{color:#fff;background:rgba(41,171,226,.12)}
+.xsel-opt[aria-selected="true"] .xsel-ico{background:linear-gradient(135deg,#5CC4EE,#29ABE2);color:#0E1A20}
+.xsel-opt .xsel-ok{margin-left:auto;width:18px;height:18px;color:var(--blue-hi);opacity:0;transform:scale(.6);transition:opacity .25s,transform .3s var(--ease)}
+.xsel-opt[aria-selected="true"] .xsel-ok{opacity:1;transform:none}
+.xsel-sep{height:1px;margin:5px 8px;background:var(--line)}
+.xsel-dim{position:fixed;inset:0;z-index:95;background:rgba(5,5,5,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+@media (max-width:600px){
+  .xsel-pop{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;z-index:96;padding:10px 12px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.9,.25,1),visibility .42s,opacity .2s;opacity:1}
+  .xsel-pop.open{transform:none}
+  .xsel-dim.on{opacity:1;visibility:visible}
+  .xsel-head{display:flex;flex-direction:column;align-items:center;gap:10px;padding:2px 6px 10px}
+  .xsel-head i{width:40px;height:4px;border-radius:9px;background:rgba(255,255,255,.22)}
+  .xsel-head b{align-self:flex-start;font-family:var(--head);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--s4);font-weight:600}
+  .xsel-list{max-height:min(62vh,460px)}
+  .xsel-opt{padding:12px 10px;font-size:16px}
+  .xsel-opt .xsel-ico{width:36px;height:36px}
+}
 /* kompaktné rozloženie – tablet a mobil */
 @media (max-width:960px){
   .hero{min-height:auto}
@@ -758,7 +793,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     lang = l; root.setAttribute('data-lang', l); root.setAttribute('lang', l);
     document.querySelectorAll('[data-l]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === l)); });
     try{ localStorage.setItem('mh-lang', l); }catch(e){}
-    applyTexts(); applyLangAttrs(); splitHero();
+    applyTexts(); applyLangAttrs(); splitHero(); if(xs) xsRender();
     if(gal.querySelector('.tile:not(.skel)') && !loading) relabelGallery(); else render(false);
     if(typeof renderJobs === 'function' && JOBS) renderJobs();
     syncReveal();
@@ -935,7 +970,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     if(curJob) applyFor(jt(curJob, 'title'), true);
   });
   function applyFor(title, viaLink){
-    var sel = document.getElementById('f4'); sel.value = 'Bewerbung / Záujem o prácu';
+    var sel = document.getElementById('f4'); sel.value = 'Bewerbung / Záujem o prácu'; if(xs) xsRender();
     var msg = document.getElementById('f5');
     msg.value = title ? (lang === 'sk' ? 'Záujem o pozíciu: ' : 'Bewerbung als: ') + title + '\n\n' : (lang === 'sk' ? 'Mám záujem o prácu v MH.\n\n' : 'Initiativbewerbung bei MH.\n\n');
     clearErr(document.getElementById('f5'));
@@ -1217,6 +1252,91 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     formMsg.appendChild(a); formMsg.appendChild(b);
     formMsg.style.color = ok ? '#7FD3F3' : '';
   }
+
+  /* ---------- vlastný výber „Predmet dopytu“ ---------- */
+  var XS_ICO = {
+    'CNC': '<path d="M7 3h10v5H7zM9.5 8h5v6h-5zM9 18h6M3 21h18"/><path d="M12 14v4"/>',
+    'Fördertechnik / Dopravníky': '<rect x="2" y="9" width="20" height="5" rx="2.5"/><circle cx="5" cy="11.5" r="1"/><circle cx="12" cy="11.5" r="1"/><circle cx="19" cy="11.5" r="1"/><path d="M5 14v6M19 14v6"/>',
+    'Verpackungsmaschine / Baliaci stroj': '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
+    'Verlagerung / Premiestnenie': '<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+    'Service': '<path d="M14.5 6.5a4 4 0 0 0-5.3 5L4 16.7 7.3 20l5.2-5.2a4 4 0 0 0 5-5.3l-2.4 2.4-2.6-.6-.6-2.6z"/>',
+    'Sonstiges / Iné': '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+    'Bewerbung / Záujem o prácu': '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18"/>'
+  };
+  function xsIco(v){ return '<span class="xsel-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (XS_ICO[v] || XS_ICO['Sonstiges / Iné']) + '</svg></span>'; }
+  var xsSel = document.getElementById('f4'), xs = null, xsMobile = window.matchMedia('(max-width:600px)');
+  (function buildXsel(){
+    var wrap = document.createElement('div'); wrap.className = 'xsel';
+    xsSel.parentNode.insertBefore(wrap, xsSel); wrap.appendChild(xsSel);
+    xsSel.tabIndex = -1; xsSel.setAttribute('aria-hidden', 'true');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'xsel-btn'; btn.id = 'f4btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    var lbl = document.querySelector('label[for="f4"]'); if(lbl){ lbl.setAttribute('for', 'f4btn'); lbl.id = 'f4lbl'; btn.setAttribute('aria-labelledby', 'f4lbl f4btn'); }
+    var pop = document.createElement('div'); pop.className = 'xsel-pop';
+    pop.innerHTML = '<div class="xsel-head"><i></i><b></b></div><ul class="xsel-list" role="listbox" tabindex="-1"></ul>';
+    var dim = document.createElement('div'); dim.className = 'xsel-dim';
+    wrap.appendChild(btn); document.body.appendChild(dim); document.body.appendChild(pop);
+    xs = { wrap: wrap, btn: btn, pop: pop, list: pop.querySelector('ul'), head: pop.querySelector('.xsel-head b'), dim: dim, act: -1 };
+    btn.addEventListener('click', function(){ wrap.classList.contains('open') ? xsClose() : xsOpen(); });
+    btn.addEventListener('keydown', function(e){
+      if(['ArrowDown', 'ArrowUp', 'Enter', ' '].indexOf(e.key) >= 0 && !wrap.classList.contains('open')){ e.preventDefault(); xsOpen(); return; }
+      if(!wrap.classList.contains('open')) return;
+      var n = xsSel.options.length;
+      if(e.key === 'ArrowDown'){ e.preventDefault(); xsAct((xs.act + 1) % n); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); xsAct((xs.act - 1 + n) % n); }
+      else if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); xsPick(xs.act); }
+      else if(e.key === 'Escape' || e.key === 'Tab'){ xsClose(e.key === 'Escape'); }
+    });
+    dim.addEventListener('click', function(){ xsClose(); });
+    document.addEventListener('pointerdown', function(e){ if(wrap.classList.contains('open') && !wrap.contains(e.target) && !pop.contains(e.target) && e.target !== dim) xsClose(); });
+    window.addEventListener('resize', function(){ if(wrap.classList.contains('open')) xsPlace(); });
+    window.addEventListener('scroll', function(){ if(wrap.classList.contains('open') && !xsMobile.matches) xsPlace(); }, { passive: true });
+    xsSel.addEventListener('change', xsRender);
+  })();
+  function xsRender(){
+    var cur = xsSel.selectedIndex, o = xsSel.options[cur];
+    xs.btn.innerHTML = xsIco(o.value) + '<span class="xsel-val"></span><svg class="xsel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    xs.btn.querySelector('.xsel-val').textContent = o.textContent;
+    xs.head.textContent = lang === 'sk' ? 'Predmet dopytu' : 'Anliegen';
+    xs.list.innerHTML = '';
+    Array.prototype.forEach.call(xsSel.options, function(op, i){
+      if(i === xsSel.options.length - 1){ var sep = document.createElement('li'); sep.className = 'xsel-sep'; sep.setAttribute('role', 'presentation'); xs.list.appendChild(sep); }
+      var li = document.createElement('li'); li.className = 'xsel-opt'; li.setAttribute('role', 'option'); li.id = 'xso' + i;
+      li.setAttribute('aria-selected', String(i === cur));
+      li.innerHTML = xsIco(op.value) + '<span></span><svg class="xsel-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+      li.querySelector('span:not(.xsel-ico)').textContent = op.textContent;
+      li.addEventListener('click', function(){ xsPick(i); });
+      li.addEventListener('pointermove', function(){ xsAct(i); });
+      xs.list.appendChild(li);
+    });
+  }
+  function xsAct(i){ xs.act = i; xs.list.querySelectorAll('.xsel-opt').forEach(function(li){ li.classList.toggle('act', li.id === 'xso' + i); }); var a = document.getElementById('xso' + i); if(a){ xs.btn.setAttribute('aria-activedescendant', a.id); a.scrollIntoView({ block: 'nearest' }); } }
+  function xsPlace(){
+    if(xsMobile.matches){ xs.pop.style.cssText = ''; return; }
+    var r = xs.btn.getBoundingClientRect(), h = Math.min(xs.pop.scrollHeight || 400, 400), w = Math.max(r.width, 300);
+    var left = Math.min(r.left, innerWidth - w - 12);
+    xs.pop.style.left = Math.max(12, left) + 'px'; xs.pop.style.width = w + 'px'; xs.pop.style.top = (r.bottom + 8) + 'px';
+    xs.pop.style.transformOrigin = 'top center';
+  }
+  function xsOpen(){
+    if(!xsMobile.matches){
+      var r = xs.btn.getBoundingClientRect(), need = r.bottom + 8 + Math.min(xs.pop.scrollHeight || 400, 400) + 16 - innerHeight;
+      if(need > 0) window.scrollBy({ top: need, behavior: 'instant' });
+    }
+    xsPlace(); xs.wrap.classList.add('open'); xs.pop.classList.add('open'); xs.btn.setAttribute('aria-expanded', 'true');
+    if(xsMobile.matches){ xs.dim.classList.add('on'); body.style.overflow = 'hidden'; }
+    xsAct(xsSel.selectedIndex);
+  }
+  function xsClose(refocus){
+    xs.wrap.classList.remove('open'); xs.pop.classList.remove('open'); xs.btn.setAttribute('aria-expanded', 'false'); xs.btn.removeAttribute('aria-activedescendant');
+    xs.dim.classList.remove('on'); if(!(lb && lb.open) && !(jobd && jobd.open) && !body.classList.contains('menu-open')) body.style.overflow = '';
+    if(refocus) xs.btn.focus();
+  }
+  function xsPick(i){
+    if(i < 0) return; xsSel.selectedIndex = i; xsRender(); xsClose(true);
+    try{ if(navigator.vibrate && xsMobile.matches) navigator.vibrate(6); }catch(e){}
+  }
+
   var ERR = {
     name: ['Bitte geben Sie Ihren Namen ein.', 'Zadajte, prosím, svoje meno.'],
     email: ['Bitte geben Sie Ihre E-Mail-Adresse ein.', 'Zadajte, prosím, svoju e-mailovú adresu.'],
@@ -1272,7 +1392,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     function success(){
       if(done) return; done = true;
       btn.disabled = false; btn.style.opacity = '';
-      form.reset();
+      form.reset(); if(xs) xsRender();
       setMsg('Vielen Dank! Ihre Anfrage ist bei uns eingegangen. Wir melden uns zeitnah bei Ihnen.', 'Ďakujeme! Váš dopyt sme prijali a čoskoro sa vám ozveme.', true);
       showToast(lang === 'sk' ? 'Dopyt bol odoslaný' : 'Anfrage gesendet', lang === 'sk' ? 'Ďakujeme, ozveme sa vám čo najskôr.' : 'Vielen Dank – wir melden uns zeitnah bei Ihnen.');
       var lbl = btn.querySelector('span[lang="' + lang + '"]'), old = lbl ? lbl.textContent : '';
