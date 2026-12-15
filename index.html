@@ -362,9 +362,13 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:#fff
   .xsel-pop{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;z-index:96;padding:10px 12px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.9,.25,1),visibility .42s,opacity .2s;opacity:1}
   .xsel-pop.open{transform:none}
   .xsel-dim.on{opacity:1;visibility:visible}
-  .xsel-head{display:flex;flex-direction:column;align-items:center;gap:10px;padding:2px 6px 10px}
-  .xsel-head i{width:40px;height:4px;border-radius:9px;background:rgba(255,255,255,.22)}
-  .xsel-head b{align-self:flex-start;font-family:var(--head);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--s4);font-weight:600}
+  .xsel-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 2px 8px;touch-action:none;cursor:grab}
+  .xsel-head i{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin-bottom:2px}
+  .xsel-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding-left:6px}
+  .xsel-x{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-2);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+  .xsel-x svg{width:18px;height:18px}
+  .xsel-x:active{transform:scale(.92)}
+  .xsel-head b{font-family:var(--head);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--s4);font-weight:600}
   .xsel-list{max-height:min(62vh,460px)}
   .xsel-opt{padding:12px 10px;font-size:16px}
   .xsel-opt .xsel-ico{width:36px;height:36px}
@@ -1273,10 +1277,36 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
     var lbl = document.querySelector('label[for="f4"]'); if(lbl){ lbl.setAttribute('for', 'f4btn'); lbl.id = 'f4lbl'; btn.setAttribute('aria-labelledby', 'f4lbl f4btn'); }
     var pop = document.createElement('div'); pop.className = 'xsel-pop';
-    pop.innerHTML = '<div class="xsel-head"><i></i><b></b></div><ul class="xsel-list" role="listbox" tabindex="-1"></ul>';
+    pop.innerHTML = '<div class="xsel-head"><i></i><div class="xsel-row"><b></b><button type="button" class="xsel-x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div><ul class="xsel-list" role="listbox" tabindex="-1"></ul>';
     var dim = document.createElement('div'); dim.className = 'xsel-dim';
     wrap.appendChild(btn); document.body.appendChild(dim); document.body.appendChild(pop);
     xs = { wrap: wrap, btn: btn, pop: pop, list: pop.querySelector('ul'), head: pop.querySelector('.xsel-head b'), dim: dim, act: -1 };
+    pop.querySelector('.xsel-x').addEventListener('click', function(){ xsClose(); });
+    // potiahnutie panela prstom nadol = zavrieť
+    var dg = null;
+    pop.addEventListener('touchstart', function(e){
+      if(!xsMobile.matches || e.touches.length !== 1) return;
+      var inList = xs.list.contains(e.target);
+      dg = { y: e.touches[0].clientY, t: Date.now(), dy: 0, inList: inList, on: false };
+    }, { passive: true });
+    pop.addEventListener('touchmove', function(e){
+      if(!dg) return;
+      var dy = e.touches[0].clientY - dg.y;
+      if(!dg.on){
+        if(dy < 6) { if(dy < -6) dg = null; return; }
+        if(dg.inList && xs.list.scrollTop > 0){ dg = null; return; }
+        dg.on = true; pop.style.transition = 'none'; dim.style.transition = 'none';
+      }
+      e.preventDefault(); dg.dy = Math.max(0, dy);
+      pop.style.transform = 'translateY(' + dg.dy + 'px)';
+      dim.style.opacity = String(Math.max(0, 1 - dg.dy / (pop.offsetHeight || 400)));
+    }, { passive: false });
+    pop.addEventListener('touchend', function(){
+      if(!dg) return; var d = dg; dg = null; if(!d.on) return;
+      pop.style.transition = ''; dim.style.transition = ''; dim.style.opacity = '';
+      if(d.dy > 90 || d.dy / Math.max(1, Date.now() - d.t) > .5){ pop.style.transform = ''; xsClose(); }
+      else { pop.style.transform = ''; }
+    });
     btn.addEventListener('click', function(){ wrap.classList.contains('open') ? xsClose() : xsOpen(); });
     btn.addEventListener('keydown', function(e){
       if(['ArrowDown', 'ArrowUp', 'Enter', ' '].indexOf(e.key) >= 0 && !wrap.classList.contains('open')){ e.preventDefault(); xsOpen(); return; }
@@ -1298,6 +1328,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
     xs.btn.innerHTML = xsIco(o.value) + '<span class="xsel-val"></span><svg class="xsel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     xs.btn.querySelector('.xsel-val').textContent = o.textContent;
     xs.head.textContent = lang === 'sk' ? 'Predmet dopytu' : 'Anliegen';
+    var xb = xs.pop.querySelector('.xsel-x'); xb.setAttribute('aria-label', lang === 'sk' ? 'Zavrieť' : 'Schließen');
     xs.list.innerHTML = '';
     Array.prototype.forEach.call(xsSel.options, function(op, i){
       if(i === xsSel.options.length - 1){ var sep = document.createElement('li'); sep.className = 'xsel-sep'; sep.setAttribute('role', 'presentation'); xs.list.appendChild(sep); }
