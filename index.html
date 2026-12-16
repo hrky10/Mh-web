@@ -2,6 +2,7 @@
 <html lang="de" data-lang="de">
 <head>
 <meta charset="utf-8">
+<script>/* modrý rámček len pri ovládaní klávesnicou (Tab), nie po ťuknutí/kliknutí */(function(){var d=document.documentElement;document.addEventListener("keydown",function(e){if(e.key==="Tab")d.classList.add("kbd")},true);["pointerdown","touchstart","mousedown"].forEach(function(t){document.addEventListener(t,function(){d.classList.remove("kbd")},{capture:true,passive:true})})})();</script>
 <script>/* jazyk nastaviť hneď – bez preblikovania a skákania prepínača */(function(){var d=document.documentElement,l=null;try{var m=location.search.match(/[?&]lang=(de|sk)\b/);if(m)l=m[1]}catch(e){}if(!l)try{l=localStorage.getItem('mh-lang')}catch(e){}if(l!=='de'&&l!=='sk'){var n=(navigator.language||'').toLowerCase();l=/^(sk|cs)/.test(n)?'sk':'de'}d.setAttribute('data-lang',l);d.setAttribute('lang',l);d.classList.add('no-anim');window.__MH_LANG=l})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MH Montage – Maschinenmontage, Reparatur &amp; Wartung</title>
@@ -50,8 +51,8 @@ button{font:inherit}
 html[data-lang="de"] [lang="sk"],html[data-lang="sk"] [lang="de"]{display:none!important}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus{outline:none}
-:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+:focus,:focus-visible{outline:none}
+html.kbd :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
 @media (hover:none){.btn:active,.ibtn:active,.burger:active,.lang button:active{transform:scale(.96)}.card-s:active,.job:active,.tile:active{transform:scale(.985)}}
 h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;letter-spacing:-.015em}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:clamp(11px,.25vw + 10px,12.5px);letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
@@ -89,7 +90,7 @@ html[data-lang="sk"] .lang::before{transform:translateX(100%)}
 .no-anim .lang::before,.no-anim .lang button{transition:none!important}
 .lang button{min-width:40px;min-height:34px;border:0;border-radius:999px;background:none;color:var(--s4);font-family:var(--mono);font-size:12px;cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent;outline-offset:1px}
 .lang button[aria-pressed="true"]{color:var(--black)}
-.lang button:focus-visible{outline:2px solid var(--blue)}
+html.kbd .lang button:focus-visible{outline:2px solid var(--blue)}
 .nav .btn{min-height:44px;padding:0 20px;font-size:14px}
 .burger{display:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-2);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;align-items:center;justify-content:center;position:relative}
 .burger i{position:absolute;left:14px;right:14px;height:1.5px;background:#fff;transition:transform .35s var(--ease),opacity .2s}
@@ -416,7 +417,7 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:#fff
 .xsel select{position:absolute;inset:0;opacity:0;pointer-events:none}
 .xsel-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px 10px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(10,10,10,.55);color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer;transition:border-color .25s,box-shadow .25s,background .25s}
 .xsel-btn:hover{border-color:rgba(255,255,255,.22)}
-.xsel-btn:focus-visible,.xsel.open .xsel-btn{outline:none;border-color:var(--blue);background:rgba(10,10,10,.75);box-shadow:0 0 0 4px rgba(41,171,226,.16)}
+html.kbd .xsel-btn:focus-visible,.xsel.open .xsel-btn{outline:none;border-color:var(--blue);background:rgba(10,10,10,.75);box-shadow:0 0 0 4px rgba(41,171,226,.16)}
 .xsel-ico{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#3C3C3C,#1F1F1F);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .xsel-ico svg{width:18px;height:18px}
 .xsel-val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
