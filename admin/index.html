@@ -441,7 +441,20 @@ const I = {
 const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
 
 /* ---------- toasts, modal ---------- */
+/* ---------- haptika (jemné vibrácie na Androide; iPhone ich v prehliadači nepodporuje) ---------- */
+const HAPTIC = { tick: 6, select: 10, lift: [0, 14], drop: [8, 40, 14], success: [10, 60, 18], warn: [18, 70, 18], error: [30, 60, 30, 60, 30] };
+let hLast = 0;
+function haptic(kind = 'tick') {
+  try {
+    if (!navigator.vibrate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const now = performance.now(); if (kind === 'tick' && now - hLast < 45) return; hLast = now;
+    navigator.vibrate(HAPTIC[kind] || 8);
+  } catch (e) {}
+}
+// jemné ťuknutie pri stlačení tlačidiel a prepínačov (len dotyk)
+document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const b = e.target.closest('.btn,.seg button,.crop-seg button,.switch,.chk,.side a,.tabbar a,[data-r]'); if (b && !b.disabled) haptic('tick'); }, true);
 function toast(t, kind = 'ok') {
+  if (performance.now() - hLast > 400) haptic(kind === 'ok' ? 'success' : 'error');   // nevibrovať dvakrát hneď po sebe
   const d = document.createElement('div'); d.className = 'toast ' + kind; d.setAttribute('role', 'status');
   d.innerHTML = ic(kind === 'ok' ? 'ok' : 'warn') + `<span>${esc(t)}</span>`;
   $('#toasts').appendChild(d); setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; setTimeout(() => d.remove(), 300); }, kind === 'ok' ? 2600 : 5200);
@@ -459,7 +472,7 @@ function confirmBox({ title, text, ok = 'Potvrdiť', danger = false, extra = '' 
     openModal(`<header><h2>${esc(title)}</h2><button class="btn ib sm" data-close aria-label="Zavrieť">${ic('x')}</button></header>
       <div class="mb"><p style="margin:0">${text}</p>${extra}</div>
       <footer><button class="btn" data-close>Zrušiť</button><button class="btn ${danger ? 'danger' : 'p'}" id="mOk">${esc(ok)}</button></footer>`);
-    let done = false;
+    let done = false; if (danger) haptic('warn');
     $('#mOk', modal).addEventListener('click', () => { done = true; const v = { ok: true, checks: Object.fromEntries($$('input[type=checkbox]', modal).map(c => [c.name, c.checked])) }; modal.close(); res(v); });
     modal.addEventListener('close', () => { if (!done) res({ ok: false }); }, { once: true });
   });
@@ -796,7 +809,7 @@ function sortable(container, itemSel, onEnd) {
     const g = st.el.cloneNode(true); g.classList.add('sort-ghost'); g.removeAttribute('id');
     Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 9999, pointerEvents: 'none' });
     document.body.appendChild(g); st.ghost = g; st.el.classList.add('drag'); measure(); document.body.classList.add('sorting');
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    haptic('lift');
   };
   let raf = 0, lastX = 0, lastY = 0;
   const autoScroll = () => { if (!st || !st.active) return; const m = 70, h = innerHeight; let v = 0;
@@ -808,7 +821,7 @@ function sortable(container, itemSel, onEnd) {
     const over = slotAt(x, y); if (!over || over === st.el) return;
     const all = items(), after = all.indexOf(st.el) < all.indexOf(over);   // položka zaujme miesto tej, nad ktorou je prst
     const ref = after ? over.nextSibling : over; if (ref === st.el) return;
-    flip(() => container.insertBefore(st.el, ref)); lock = performance.now() + 160;
+    flip(() => container.insertBefore(st.el, ref)); lock = performance.now() + 160; haptic('select');
   };
   const finish = () => {
     if (!st) return; clearTimeout(st.timer); cancelAnimationFrame(raf);
@@ -820,7 +833,7 @@ function sortable(container, itemSel, onEnd) {
       setTimeout(() => { g.remove(); el.classList.remove('drag'); }, 190);
       document.body.classList.remove('sorting');
       const ids = items().map(x => x.dataset.id);
-      if (ids.join() !== order0) onEnd(ids);
+      haptic('drop'); if (ids.join() !== order0) onEnd(ids);
       const stop = (e) => { e.stopPropagation(); e.preventDefault(); };   // neotvárať položku po pustení
       container.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => container.removeEventListener('click', stop, { capture: true }), 400);
     }
