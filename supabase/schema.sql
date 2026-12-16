@@ -70,6 +70,7 @@ begin
       references public.photos (id) on delete set null;
   end if;
 end $$;
+create index if not exists projects_cover_photo_idx on public.projects (cover_photo_id);
 
 -- ---------------------------------------------------------------------
 -- 4) TEXTY WEBU (SK + DE) a kontaktné údaje
@@ -138,7 +139,7 @@ alter table public.activity enable row level security;
 drop policy if exists "admins_self_read" on public.admins;
 create policy "admins_self_read" on public.admins
   for select to authenticated
-  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+  using (lower(email) = lower(coalesce((select auth.jwt()) ->> 'email', '')));
 
 drop policy if exists "projects_read" on public.projects;
 create policy "projects_read" on public.projects
@@ -242,6 +243,7 @@ insert into public.texts (key, grp, label, de, sk, single, multiline, sort) valu
 
   ('data.phone',        'data', 'Telefón (napr. +421 900 123 456)', '+421 [TELEFÓN]', '+421 [TELEFÓN]', true, false, 10),
   ('data.email',        'data', 'E-mail (sem chodia dopyty z formulára)', '', '', true, false, 20),
+  ('data.formkey',      'data', 'Kód formulára FormSubmit (skryje e-mail – nepovinné)', '', '', true, false, 30),
   ('data.ico',          'data', 'IČO', '[00000000]', '[00000000]', true, false, 40)
 on conflict (key) do nothing;
 
