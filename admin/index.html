@@ -296,6 +296,10 @@ dialog.crop::backdrop{background:#000}
 .crop-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6);pointer-events:none}
 .crop-bot{display:flex;flex-direction:column;gap:12px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .crop-zoom{display:flex;align-items:center;gap:12px}
+.crop-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.crop-seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:0;border-radius:9px;background:none;color:var(--s4);font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.crop-seg button.on{background:#fff;color:#111}
+.crop-seg i{display:inline-block;border:2px solid currentColor;border-radius:3px}.crop-seg .r-land{width:18px;height:13px}.crop-seg .r-port{width:13px;height:18px}
 .crop-zoom svg{width:20px;height:20px;flex:0 0 auto;color:var(--s4)}
 .crop-zoom input{flex:1;accent-color:var(--blue)}
 .crop-zoom span{font-family:var(--mono);font-size:12px;color:var(--s4);min-width:42px;text-align:right}
@@ -602,10 +606,11 @@ function wireDrop(getProjectId, onDone) {
 
 /* ---------- orezávanie na 4:3 ---------- */
 const CROP_R = 4 / 3, CROP_MAX = 2000;
-const isRatioOk = (w, h) => w && h && Math.abs(w / h - CROP_R) < 0.02;
-function cropRender(src, rot, rect, maxW = CROP_MAX) {
-  // rect = výrez v súradniciach otočeného obrázka
-  const outW = Math.max(1, Math.round(Math.min(maxW, rect.w))), outH = Math.round(outW / CROP_R);
+const isRatioOk = (w, h) => w && h && (Math.abs(w / h - CROP_R) < 0.02 || Math.abs(h / w - CROP_R) < 0.02);
+function cropRender(src, rot, rect, ratio = CROP_R) {
+  // rect = výrez v súradniciach otočeného obrázka; ratio = šírka/výška (4/3 alebo 3/4)
+  const maxW = ratio >= 1 ? CROP_MAX : Math.round(CROP_MAX * ratio);
+  const outW = Math.max(1, Math.round(Math.min(maxW, rect.w))), outH = Math.round(outW / ratio);
   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
   const k = outW / rect.w, sw = src.width, sh = src.height, rw = rot % 180 ? sh : sw, rh = rot % 180 ? sw : sh;
@@ -613,9 +618,9 @@ function cropRender(src, rot, rect, maxW = CROP_MAX) {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Orezanie zlyhalo')), 'image/jpeg', 0.92));
 }
 function cropCenter(src) {
-  const w = src.width, h = src.height;
-  const rect = w / h > CROP_R ? { w: h * CROP_R, h, x: (w - h * CROP_R) / 2, y: 0 } : { w, h: w / CROP_R, x: 0, y: (h - w / CROP_R) / 2 };
-  return cropRender(src, 0, rect);
+  const w = src.width, h = src.height, R = w >= h ? CROP_R : 1 / CROP_R;   // na šírku 4:3, na výšku 3:4
+  const rect = w / h > R ? { w: h * R, h, x: (w - h * R) / 2, y: 0 } : { w, h: w / R, x: 0, y: (h - w / R) / 2 };
+  return cropRender(src, 0, rect, R);
 }
 /* Otvorí editor. Vráti { blob } | { auto: true } | null (zrušené) */
 function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
@@ -626,6 +631,10 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
       <button class="btn ib" type="button" data-x aria-label="Zrušiť" title="Zrušiť">${ic('x')}</button></div>
     <div class="crop-stage"><canvas></canvas><div class="crop-hint">Posuň prstom · priblíž dvoma prstami · dvojité ťuknutie = celé</div></div>
     <div class="crop-bot">
+      <div class="crop-seg" role="group" aria-label="Tvar fotky">
+        <button type="button" data-r="land"><i class="r-land"></i>Na šírku 4:3</button>
+        <button type="button" data-r="port"><i class="r-port"></i>Na výšku 3:4</button>
+      </div>
       <label class="crop-zoom">${ic('zoom')}<input type="range" min="0" max="100" value="0" aria-label="Priblíženie"><span>100 %</span></label>
       <div class="crop-act">
         <button class="btn p" type="button" data-ok>${ic('check')}${n > 1 && i < n - 1 ? 'Použiť a ďalšia' : 'Použiť'}</button>
@@ -634,12 +643,16 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
     </div>`;
   const stage = $('.crop-stage', dlg), cv = $('canvas', stage), ctx = cv.getContext('2d'), zoom = $('input[type=range]', dlg), zl = $('.crop-zoom span', dlg);
   let rot = 0, s = 1, sMin = 1, cx = 0, cy = 0, fr = { x: 0, y: 0, w: 1, h: 1 }, W = 0, H = 0, dpr = 1;
+  let ratio = src.width >= src.height ? CROP_R : 1 / CROP_R;
+  const segs = $$('.crop-seg button', dlg), markSeg = () => segs.forEach(b => b.classList.toggle('on', (b.dataset.r === 'land') === (ratio >= 1)));
+  segs.forEach(b => b.addEventListener('click', () => { ratio = b.dataset.r === 'land' ? CROP_R : 1 / CROP_R; markSeg(); layout(true); }));
+  markSeg();
   const dims = () => rot % 180 ? [src.height, src.width] : [src.width, src.height];
   function layout(reset) {
     const r = stage.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const pad = W < 500 ? 14 : 32, fw = Math.min(W - pad * 2, (H - pad * 2 - 24) * CROP_R);
-    fr = { w: fw, h: fw / CROP_R, x: (W - fw) / 2, y: (H - 24 - fw / CROP_R) / 2 };
+    const pad = W < 500 ? 14 : 32, fw = Math.min(W - pad * 2, (H - pad * 2 - 24) * ratio);
+    fr = { w: fw, h: fw / ratio, x: (W - fw) / 2, y: (H - 24 - fw / ratio) / 2 };
     const [iw, ih] = dims(); sMin = Math.max(fr.w / iw, fr.h / ih);
     if (reset) { s = sMin; cx = fr.x + fr.w / 2; cy = fr.y + fr.h / 2; }
     clamp(); draw();
@@ -691,7 +704,7 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
     $('[data-ok]', dlg).addEventListener('click', async () => {
       const b = $('[data-ok]', dlg); b.disabled = true; b.innerHTML = '<span class="spin"></span>Orezávam';
       const rect = { x: (fr.x - (cx - dims()[0] * s / 2)) / s, y: (fr.y - (cy - dims()[1] * s / 2)) / s, w: fr.w / s, h: fr.h / s };
-      try { finish({ blob: await cropRender(src, rot, rect) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; }
+      try { finish({ blob: await cropRender(src, rot, rect, ratio) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; }
     });
     dlg.showModal(); requestAnimationFrame(() => { layout(true); ro.observe(stage); });
   });
@@ -1038,7 +1051,7 @@ async function Editor(id) {
     const pg = $('#pg'); if (!pg) return;
     if (!photos.length) { pg.innerHTML = ''; const cb = $('#cropAll'); if (cb) cb.hidden = true; return; }
     const bad = photos.filter(x => !isRatioOk(x.width, x.height)); const cb = $('#cropAll');
-    if (cb) { cb.hidden = !bad.length; cb.innerHTML = `${ic('crop')}Orezať na 4:3 (${bad.length})`; }
+    if (cb) { cb.hidden = !bad.length; cb.innerHTML = `${ic('crop')}Orezať fotky (${bad.length})`; }
     pg.innerHTML = photos.map((x, i) => `<div class="ph" data-id="${x.id}">
         <img src="${esc(url(x.thumb_path))}" alt="" loading="lazy">
         ${x.id === p.cover_photo_id ? `<span class="tag">${ic('star')}TITULNÁ</span>` : `<span class="tag gray">${i + 1}</span>`}
@@ -1046,8 +1059,8 @@ async function Editor(id) {
           <span style="display:flex;gap:4px"><button class="btn ib" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Doľava">${ic('left')}</button><button class="btn ib" data-mv="1" ${i === photos.length - 1 ? 'disabled' : ''} aria-label="Doprava">${ic('right')}</button></span>
           <button class="btn ib ${x.id === p.cover_photo_id ? 'on' : ''}" data-cov aria-label="Nastaviť ako titulnú" title="Titulná">${ic('star')}</button>
         </div>
-        ${isRatioOk(x.width, x.height) ? '' : '<span class="ratio">NIE 4:3</span>'}
-        <div class="tools-top"><button class="btn ib" data-crop aria-label="Orezať" title="Orezať na 4:3">${ic('crop')}</button><button class="btn ib" data-un aria-label="Odobrať z projektu" title="Odobrať z projektu">${ic('unlink')}</button><button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button></div></div>`).join('');
+        ${isRatioOk(x.width, x.height) ? '' : '<span class="ratio">OREZAŤ</span>'}
+        <div class="tools-top"><button class="btn ib" data-crop aria-label="Orezať" title="Orezať">${ic('crop')}</button><button class="btn ib" data-un aria-label="Odobrať z projektu" title="Odobrať z projektu">${ic('unlink')}</button><button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button></div></div>`).join('');
     $$('.ph', pg).forEach(el => {
       const x = photos.find(y => y.id === el.dataset.id);
       $$('[data-mv]', el).forEach(b => b.addEventListener('click', () => { const ids = photos.map(y => y.id); if (move(ids, ids.indexOf(x.id), +b.dataset.mv)) savePhotoOrder(ids).then(drawPhotos); }));
@@ -1056,7 +1069,7 @@ async function Editor(id) {
         if (r.error) return toast(r.error.message, 'err'); p.cover_photo_id = x.id; drawPhotos(); drawCover(); toast('Titulná fotka nastavená'); log('project.update', pName(p) + ' – titulná fotka');
       });
       $('[data-crop]', el).addEventListener('click', async () => {
-        try { const ok = await recropPhoto(x, { allowAuto: false }); if (ok) { toast('Fotka orezaná na 4:3'); log('project.update', pName(p) + ' – orezaná fotka'); drawPhotos(); drawCover(); } }
+        try { const ok = await recropPhoto(x, { allowAuto: false }); if (ok) { toast('Fotka orezaná'); log('project.update', pName(p) + ' – orezaná fotka'); drawPhotos(); drawCover(); } }
         catch (e) { toast(e.message || 'Orezanie zlyhalo', 'err'); }
       });
       $('[data-un]', el).addEventListener('click', async () => {
@@ -1082,7 +1095,7 @@ async function Editor(id) {
         if (r === null) break; n++;
       } catch (e) { toast(e.message || 'Orezanie zlyhalo', 'err'); }
     }
-    if (n) { toast(`Orezané na 4:3: ${n}`); log('project.update', pName(p) + ` – orezané fotky (${n})`); }
+    if (n) { toast(`Orezané fotky: ${n}`); log('project.update', pName(p) + ` – orezané fotky (${n})`); }
     drawPhotos(); drawCover();
   });
   const formVals = () => ({ kat: F('kat').value, title_sk: F('title_sk').value.trim(), title_de: F('title_de').value.trim(), desc_sk: F('desc_sk').value.trim(), desc_de: F('desc_de').value.trim(), ort: F('ort').value.trim(), published: F('published').checked, updated_at: new Date().toISOString() });
