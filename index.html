@@ -776,6 +776,21 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
 
 (function(){
   'use strict';
+
+  /* ---------- haptika – jemné vibrácie pri dotyku (Android; iPhone v prehliadači nepodporuje) ---------- */
+  var HAP = { tick: 6, select: 8, open: [0, 12], success: [10, 60, 18], error: [28, 60, 28] }, hapLast = 0, hapOk = false;
+  function haptic(k){
+    try{
+      if(!hapOk || !navigator.vibrate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var now = Date.now(); if(k === 'tick' && now - hapLast < 60) return; hapLast = now;
+      navigator.vibrate(HAP[k] || 6);
+    }catch(e){}
+  }
+  document.addEventListener('pointerdown', function(e){
+    hapOk = e.pointerType === 'touch'; if(!hapOk) return;
+    var b = e.target.closest('.btn,.ibtn,.burger,.lang button,.links a,.brand,.tile,.job,.xsel-btn,#f4btn,.lb-nav,.lb-x,.jobd-x,[data-legal]');
+    if(b && !b.disabled) haptic('tick');
+  }, true);
   var root = document.documentElement, body = document.body, lang = 'de';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var CFG = window.MH_CONFIG || {};
@@ -1208,7 +1223,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   /* potiahnutie prstom: doľava/doprava = ďalšia fotka, dole = zavrieť */
   var stage = document.getElementById('lbStage'), drag = null;
   stage.addEventListener('click', function(e){ if(e.target === stage) closeLb(); });
-  function buzz(){ try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }
+  function buzz(){ haptic('select'); }
   stage.addEventListener('touchstart', function(e){
     if(e.touches.length !== 1) { drag = null; return; }
     var el = media.firstElementChild;
@@ -1270,6 +1285,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   }
   var toastTimer = null;
   function showToast(title, sub, isErr){
+    haptic(isErr ? 'error' : 'success');
     var t = document.getElementById('mhToast');
     document.getElementById('mhToastT').textContent = title; document.getElementById('mhToastS').textContent = sub;
     t.classList.toggle('err', !!isErr);
@@ -1392,7 +1408,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   }
   function xsPick(i){
     if(i < 0) return; xsSel.selectedIndex = i; xsRender(); xsClose(true);
-    try{ if(navigator.vibrate && xsMobile.matches) navigator.vibrate(6); }catch(e){}
+    haptic('select');
   }
 
   var ERR = {
@@ -1419,7 +1435,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   }
   ['f1', 'f3', 'f5'].forEach(function(id){ var el = document.getElementById(id); el.addEventListener('input', function(){ if(el.closest('.f').classList.contains('bad')) clearErr(el); }); });
   form.addEventListener('submit', function(ev){
-    ev.preventDefault(); if(!validate()) return;
+    ev.preventDefault(); if(!validate()){ haptic('error'); return; }
     var d = new FormData(form);
     if(d.get('bot-field')){ form.reset(); setMsg('Vielen Dank!', 'Ďakujeme!', true); return; }
     var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.style.opacity = '.6';
