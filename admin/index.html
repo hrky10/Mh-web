@@ -284,6 +284,27 @@ select.in option{background:#1F1F1F}
 .tin .flag{align-self:flex-start}
 
 /* modal & toast */
+dialog.crop{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#0B0B0C;color:#fff;overscroll-behavior:contain}
+dialog.crop[open]{display:grid;grid-template-rows:auto 1fr auto}
+dialog.crop::backdrop{background:#000}
+.crop-top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.crop-top b{font-family:var(--head);font-size:17px}.crop-top small{color:var(--s4);font-family:var(--mono);font-size:12px;margin-left:6px}
+.crop-top .sp{flex:1}
+.crop-stage{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.crop-stage:active{cursor:grabbing}
+.crop-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.crop-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6);pointer-events:none}
+.crop-bot{display:flex;flex-direction:column;gap:12px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.crop-zoom{display:flex;align-items:center;gap:12px}
+.crop-zoom svg{width:20px;height:20px;flex:0 0 auto;color:var(--s4)}
+.crop-zoom input{flex:1;accent-color:var(--blue)}
+.crop-zoom span{font-family:var(--mono);font-size:12px;color:var(--s4);min-width:42px;text-align:right}
+.crop-act{display:flex;gap:8px;flex-wrap:wrap}
+.crop-act .btn.p{flex:1 1 160px;justify-content:center}
+.crop-act .auto{flex:1 1 100%;justify-content:center}
+@media (min-width:700px){.crop-act .auto{flex:0 1 auto}}
+.ph .tools-top [data-crop]{background:rgba(20,20,20,.75)}
+.ph .ratio{position:absolute;left:8px;bottom:44px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:rgba(242,166,90,.92);color:#1a1205}
 dialog.modal{border:0;padding:0;background:transparent;color:#fff;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
 dialog.modal::backdrop{background:rgba(5,5,5,.72);backdrop-filter:blur(4px)}
 dialog.modal[open]{animation:pop .3s var(--ease)}
@@ -372,6 +393,7 @@ dialog.modal.wide{width:min(960px,calc(100vw - 24px))}
 </div>
 
 <dialog class="modal" id="modal"></dialog>
+<dialog class="crop" id="cropDlg" aria-label="Orezať fotku"></dialog>
 <div id="toasts" aria-live="polite"></div>
 <input type="file" id="filePick" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/octet-stream" multiple hidden>
 <input type="file" id="camPick" accept="image/*" capture="environment" hidden>
@@ -395,6 +417,8 @@ const I = {
   plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+  rotate: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
@@ -563,7 +587,7 @@ function dropZone(projectId, onDone, label) {
 function wireDrop(getProjectId, onDone) {
   const d = $('#drop'); if (!d) return;
   const pick = $('#filePick'), cam = $('#camPick');
-  const go = async (files) => { if (!files || !files.length) return; let pid; try { pid = await getProjectId(); } catch (e) { toast(e.message || 'Projekt sa nepodarilo uložiť', 'err'); return; } if (pid === false) return; uploadFiles(files, pid, onDone); };
+  const go = async (files) => { if (!files || !files.length) return; files = await cropFiles(files); if (!files.length) return; let pid; try { pid = await getProjectId(); } catch (e) { toast(e.message || 'Projekt sa nepodarilo uložiť', 'err'); return; } if (pid === false) return; uploadFiles(files, pid, onDone); };
   pick.onchange = () => { const f = [...pick.files]; pick.value = ''; go(f); };
   cam.onchange = () => { const f = [...cam.files]; cam.value = ''; go(f); };
   $('#pickBtn').onclick = (e) => { e.stopPropagation(); pick.click(); };
@@ -573,6 +597,144 @@ function wireDrop(getProjectId, onDone) {
   d.ondragover = (e) => { e.preventDefault(); d.classList.add('over'); };
   d.ondragleave = () => d.classList.remove('over');
   d.ondrop = (e) => { e.preventDefault(); d.classList.remove('over'); go(e.dataTransfer.files); };
+}
+
+
+/* ---------- orezávanie na 4:3 ---------- */
+const CROP_R = 4 / 3, CROP_MAX = 2000;
+const isRatioOk = (w, h) => w && h && Math.abs(w / h - CROP_R) < 0.02;
+function cropRender(src, rot, rect, maxW = CROP_MAX) {
+  // rect = výrez v súradniciach otočeného obrázka
+  const outW = Math.max(1, Math.round(Math.min(maxW, rect.w))), outH = Math.round(outW / CROP_R);
+  const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  const k = outW / rect.w, sw = src.width, sh = src.height, rw = rot % 180 ? sh : sw, rh = rot % 180 ? sw : sh;
+  x.scale(k, k); x.translate(-rect.x, -rect.y); x.translate(rw / 2, rh / 2); x.rotate(rot * Math.PI / 180); x.drawImage(src, -sw / 2, -sh / 2);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Orezanie zlyhalo')), 'image/jpeg', 0.92));
+}
+function cropCenter(src) {
+  const w = src.width, h = src.height;
+  const rect = w / h > CROP_R ? { w: h * CROP_R, h, x: (w - h * CROP_R) / 2, y: 0 } : { w, h: w / CROP_R, x: 0, y: (h - w / CROP_R) / 2 };
+  return cropRender(src, 0, rect);
+}
+/* Otvorí editor. Vráti { blob } | { auto: true } | null (zrušené) */
+function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
+  const dlg = $('#cropDlg');
+  dlg.innerHTML = `
+    <div class="crop-top"><b>Orezať fotku</b>${n > 1 ? `<small>${i + 1} / ${n}</small>` : ''}<span class="sp"></span>
+      <button class="btn ib" type="button" data-rot aria-label="Otočiť" title="Otočiť o 90°">${ic('rotate')}</button>
+      <button class="btn ib" type="button" data-x aria-label="Zrušiť" title="Zrušiť">${ic('x')}</button></div>
+    <div class="crop-stage"><canvas></canvas><div class="crop-hint">Posuň prstom · priblíž dvoma prstami · dvojité ťuknutie = celé</div></div>
+    <div class="crop-bot">
+      <label class="crop-zoom">${ic('zoom')}<input type="range" min="0" max="100" value="0" aria-label="Priblíženie"><span>100 %</span></label>
+      <div class="crop-act">
+        <button class="btn p" type="button" data-ok>${ic('check')}${n > 1 && i < n - 1 ? 'Použiť a ďalšia' : 'Použiť'}</button>
+        ${allowAuto && n > 1 && i < n - 1 ? `<button class="btn auto" type="button" data-auto>Všetky zvyšné (${n - i}) orezať automaticky na stred</button>` : ''}
+      </div>
+    </div>`;
+  const stage = $('.crop-stage', dlg), cv = $('canvas', stage), ctx = cv.getContext('2d'), zoom = $('input[type=range]', dlg), zl = $('.crop-zoom span', dlg);
+  let rot = 0, s = 1, sMin = 1, cx = 0, cy = 0, fr = { x: 0, y: 0, w: 1, h: 1 }, W = 0, H = 0, dpr = 1;
+  const dims = () => rot % 180 ? [src.height, src.width] : [src.width, src.height];
+  function layout(reset) {
+    const r = stage.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const pad = W < 500 ? 14 : 32, fw = Math.min(W - pad * 2, (H - pad * 2 - 24) * CROP_R);
+    fr = { w: fw, h: fw / CROP_R, x: (W - fw) / 2, y: (H - 24 - fw / CROP_R) / 2 };
+    const [iw, ih] = dims(); sMin = Math.max(fr.w / iw, fr.h / ih);
+    if (reset) { s = sMin; cx = fr.x + fr.w / 2; cy = fr.y + fr.h / 2; }
+    clamp(); draw();
+  }
+  function clamp() {
+    const [iw, ih] = dims(); s = Math.min(Math.max(s, sMin), sMin * 6);
+    const hw = iw * s / 2, hh = ih * s / 2;
+    cx = Math.min(fr.x + hw, Math.max(fr.x + fr.w - hw, cx)); cy = Math.min(fr.y + hh, Math.max(fr.y + fr.h - hh, cy));
+    zoom.value = String(Math.round((s / sMin - 1) / 5 * 100)); zl.textContent = Math.round(s / sMin * 100) + ' %';
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(src, -src.width / 2, -src.height / 2); ctx.restore();
+    ctx.fillStyle = 'rgba(8,8,9,.72)'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(fr.x, fr.y, fr.w, fr.h); ctx.fill('evenodd');
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = 1; k < 3; k++) { ctx.moveTo(fr.x + fr.w * k / 3, fr.y); ctx.lineTo(fr.x + fr.w * k / 3, fr.y + fr.h); ctx.moveTo(fr.x, fr.y + fr.h * k / 3); ctx.lineTo(fr.x + fr.w, fr.y + fr.h * k / 3); }
+    ctx.stroke(); ctx.strokeStyle = '#29ABE2'; ctx.lineWidth = 2; ctx.strokeRect(fr.x, fr.y, fr.w, fr.h);
+    ctx.fillStyle = '#fff'; const L = 18;
+    [[fr.x, fr.y, 1, 1], [fr.x + fr.w, fr.y, -1, 1], [fr.x, fr.y + fr.h, 1, -1], [fr.x + fr.w, fr.y + fr.h, -1, -1]].forEach(([x, y, a, b]) => { ctx.fillRect(x - (a < 0 ? 3 : 0), y - (b < 0 ? 3 : 0), L * a, 3 * b); ctx.fillRect(x - (a < 0 ? 3 : 0), y - (b < 0 ? 3 : 0), 3 * a, L * b); });
+  }
+  function zoomAt(ns, px, py) { const k = ns / s; cx = px + (cx - px) * k; cy = py + (cy - py) * k; s = ns; clamp(); draw(); }
+  // gestá
+  const pts = new Map(); let last = null, lastTap = 0;
+  const local = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  stage.addEventListener('pointerdown', (e) => {
+    stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); last = null;
+    if (pts.size === 1) { const now = Date.now(); if (now - lastTap < 300) { s = sMin; cx = fr.x + fr.w / 2; cy = fr.y + fr.h / 2; clamp(); draw(); } lastTap = now; }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, local(e));
+    const a = [...pts.values()];
+    if (a.length === 1) { if (last && last.n === 1) { cx += a[0].x - last.x; cy += a[0].y - last.y; clamp(); draw(); } last = { n: 1, x: a[0].x, y: a[0].y }; }
+    else { const mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2, d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      if (last && last.n === 2) { cx += mx - last.x; cy += my - last.y; zoomAt(s * d / last.d, mx, my); }
+      last = { n: 2, x: mx, y: my, d }; }
+  });
+  const up = (e) => { pts.delete(e.pointerId); last = null; };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); const p0 = local(e); zoomAt(s * Math.exp(-e.deltaY * 0.0015), p0.x, p0.y); }, { passive: false });
+  zoom.addEventListener('input', () => zoomAt(sMin * (1 + zoom.value / 100 * 5), fr.x + fr.w / 2, fr.y + fr.h / 2));
+  $('[data-rot]', dlg).addEventListener('click', () => { rot = (rot + 90) % 360; layout(true); });
+  const ro = new ResizeObserver(() => layout(false));
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; ro.disconnect(); dlg.close(); resolve(v); };
+    $('[data-x]', dlg).addEventListener('click', () => finish(null));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); }, { once: true });
+    const auto = $('[data-auto]', dlg); if (auto) auto.addEventListener('click', () => finish({ auto: true }));
+    $('[data-ok]', dlg).addEventListener('click', async () => {
+      const b = $('[data-ok]', dlg); b.disabled = true; b.innerHTML = '<span class="spin"></span>Orezávam';
+      const rect = { x: (fr.x - (cx - dims()[0] * s / 2)) / s, y: (fr.y - (cy - dims()[1] * s / 2)) / s, w: fr.w / s, h: fr.h / s };
+      try { finish({ blob: await cropRender(src, rot, rect) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; }
+    });
+    dlg.showModal(); requestAnimationFrame(() => { layout(true); ro.observe(stage); });
+  });
+}
+/* nové fotky: každú orezať na 4:3 pred nahratím */
+async function cropFiles(files) {
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+  const out = []; let auto = false;
+  for (let i = 0; i < files.length; i++) {
+    let src; try { src = await decode(files[i]); } catch (e) { toast(`${files[i].name}: nepodporovaný formát`, 'err'); continue; }
+    try {
+      let blob;
+      if (auto || isRatioOk(src.width, src.height) && files.length > 1 && auto) blob = await cropCenter(src);
+      else {
+        const r = await cropDialog(src, { i, n: files.length });
+        if (r === null) {
+          if (out.length && confirm(`Nahrať ${out.length} už orezan${out.length === 1 ? 'ú fotku' : out.length < 5 ? 'é fotky' : 'ých fotiek'}?`)) return out;
+          return [];
+        }
+        if (r.auto) { auto = true; blob = await cropCenter(src); } else blob = r.blob;
+      }
+      out.push(new File([blob], files[i].name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
+    } finally { if (src.close) src.close(); }
+  }
+  return out;
+}
+/* existujúca fotka: orezať znova (nahradí súbory v úložisku) */
+async function recropPhoto(x, opts = {}) {
+  const res = await fetch(url(x.path), { cache: 'no-store' }); if (!res.ok) throw new Error('Fotku sa nepodarilo načítať');
+  const src = await decode(await res.blob());
+  try {
+    let blob;
+    if (opts.auto) blob = await cropCenter(src);
+    else { const r = await cropDialog(src, opts); if (r === null) return null; if (r.auto) { blob = await cropCenter(src); opts.onAuto && opts.onAuto(); } else blob = r.blob; }
+    const im = await decode(blob); const full = await toJpeg(im, 2000, 0.85), thumb = await toJpeg(im, 900, 0.8); if (im.close) im.close();
+    const dir = x.path.split('/').slice(0, -1).join('/') || 'kniznica', id = uid(), path = `${dir}/${id}.jpg`, tpath = `${dir}/${id}_t.jpg`;
+    const u1 = await sb.storage.from(BUCKET).upload(path, full.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (u1.error) throw u1.error;
+    const u2 = await sb.storage.from(BUCKET).upload(tpath, thumb.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (u2.error) throw u2.error;
+    must(await sb.from('photos').update({ path, thumb_path: tpath, width: full.w, height: full.h }).eq('id', x.id));
+    await sb.storage.from(BUCKET).remove([x.path, x.thumb_path].filter(Boolean));
+    Object.assign(x, { path, thumb_path: tpath, width: full.w, height: full.h });
+    return true;
+  } finally { if (src.close) src.close(); }
 }
 
 /* ---------- drag & drop poradie ---------- */
@@ -837,7 +999,7 @@ async function Editor(id) {
           </div>
         </section>
         <section class="card">
-          <div class="card-h"><h2>Fotografie</h2>${!isNew ? `<button class="btn sm" id="fromLib">${ic('link')}Pridať z knižnice</button>` : ''}</div>
+          <div class="card-h"><h2>Fotografie</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="cropAll" hidden></button>${!isNew ? `<button class="btn sm" id="fromLib">${ic('link')}Pridať z knižnice</button>` : ''}</span></div>
           ${dropZone()}<div class="pgrid" id="pg"></div><p class="hint" style="margin:12px 0 0">${isNew ? 'Fotky môžeš pridať hneď – projekt sa uloží automaticky.' : 'Hviezdička = titulná fotka. Poradie zmeníš potiahnutím alebo šípkami.'}</p>
         </section>
       </div>
@@ -874,7 +1036,9 @@ async function Editor(id) {
   }
   function drawPhotos() {
     const pg = $('#pg'); if (!pg) return;
-    if (!photos.length) { pg.innerHTML = ''; return; }
+    if (!photos.length) { pg.innerHTML = ''; const cb = $('#cropAll'); if (cb) cb.hidden = true; return; }
+    const bad = photos.filter(x => !isRatioOk(x.width, x.height)); const cb = $('#cropAll');
+    if (cb) { cb.hidden = !bad.length; cb.innerHTML = `${ic('crop')}Orezať na 4:3 (${bad.length})`; }
     pg.innerHTML = photos.map((x, i) => `<div class="ph" data-id="${x.id}">
         <img src="${esc(url(x.thumb_path))}" alt="" loading="lazy">
         ${x.id === p.cover_photo_id ? `<span class="tag">${ic('star')}TITULNÁ</span>` : `<span class="tag gray">${i + 1}</span>`}
@@ -882,13 +1046,18 @@ async function Editor(id) {
           <span style="display:flex;gap:4px"><button class="btn ib" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Doľava">${ic('left')}</button><button class="btn ib" data-mv="1" ${i === photos.length - 1 ? 'disabled' : ''} aria-label="Doprava">${ic('right')}</button></span>
           <button class="btn ib ${x.id === p.cover_photo_id ? 'on' : ''}" data-cov aria-label="Nastaviť ako titulnú" title="Titulná">${ic('star')}</button>
         </div>
-        <div class="tools-top"><button class="btn ib" data-un aria-label="Odobrať z projektu" title="Odobrať z projektu">${ic('unlink')}</button><button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button></div></div>`).join('');
+        ${isRatioOk(x.width, x.height) ? '' : '<span class="ratio">NIE 4:3</span>'}
+        <div class="tools-top"><button class="btn ib" data-crop aria-label="Orezať" title="Orezať na 4:3">${ic('crop')}</button><button class="btn ib" data-un aria-label="Odobrať z projektu" title="Odobrať z projektu">${ic('unlink')}</button><button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button></div></div>`).join('');
     $$('.ph', pg).forEach(el => {
       const x = photos.find(y => y.id === el.dataset.id);
       $$('[data-mv]', el).forEach(b => b.addEventListener('click', () => { const ids = photos.map(y => y.id); if (move(ids, ids.indexOf(x.id), +b.dataset.mv)) savePhotoOrder(ids).then(drawPhotos); }));
       $('[data-cov]', el).addEventListener('click', async () => {
         const r = await sb.from('projects').update({ cover_photo_id: x.id, updated_at: new Date().toISOString() }).eq('id', p.id);
         if (r.error) return toast(r.error.message, 'err'); p.cover_photo_id = x.id; drawPhotos(); drawCover(); toast('Titulná fotka nastavená'); log('project.update', pName(p) + ' – titulná fotka');
+      });
+      $('[data-crop]', el).addEventListener('click', async () => {
+        try { const ok = await recropPhoto(x, { allowAuto: false }); if (ok) { toast('Fotka orezaná na 4:3'); log('project.update', pName(p) + ' – orezaná fotka'); drawPhotos(); drawCover(); } }
+        catch (e) { toast(e.message || 'Orezanie zlyhalo', 'err'); }
       });
       $('[data-un]', el).addEventListener('click', async () => {
         if (p.cover_photo_id === x.id) await sb.from('projects').update({ cover_photo_id: null }).eq('id', p.id);
@@ -905,6 +1074,17 @@ async function Editor(id) {
     if (matchMedia('(pointer:fine)').matches) sortable(pg, '.ph', (ids) => savePhotoOrder(ids));
   }
   drawCover(); drawPhotos();
+  $('#cropAll').addEventListener('click', async () => {
+    const bad = photos.filter(x => !isRatioOk(x.width, x.height)); let auto = false, n = 0;
+    for (let i = 0; i < bad.length; i++) {
+      try {
+        const r = await recropPhoto(bad[i], { i, n: bad.length, auto, onAuto: () => { auto = true; } });
+        if (r === null) break; n++;
+      } catch (e) { toast(e.message || 'Orezanie zlyhalo', 'err'); }
+    }
+    if (n) { toast(`Orezané na 4:3: ${n}`); log('project.update', pName(p) + ` – orezané fotky (${n})`); }
+    drawPhotos(); drawCover();
+  });
   const formVals = () => ({ kat: F('kat').value, title_sk: F('title_sk').value.trim(), title_de: F('title_de').value.trim(), desc_sk: F('desc_sk').value.trim(), desc_de: F('desc_de').value.trim(), ort: F('ort').value.trim(), published: F('published').checked, updated_at: new Date().toISOString() });
   async function ensureProject() {
     if (p.id) return p.id;
