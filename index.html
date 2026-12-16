@@ -183,7 +183,26 @@ html[data-lang="sk"] .lang::before{transform:translateX(100%)}
 .card-s .go svg{width:16px;height:16px;transition:transform .35s var(--ease)}
 .card-s:hover .go svg{transform:translateX(4px)}
 @media (max-width:1000px){.svc{grid-template-columns:repeat(2,minmax(0,1fr))}.svc>.card-s,.svc>.card-s:nth-child(n+4){grid-column:span 1}.svc>.card-s:last-child{grid-column:1/-1}}
-@media (max-width:600px){.svc{grid-template-columns:1fr;gap:8px}.svc>.card-s:last-child{grid-column:auto}.card-s{flex-direction:row;flex-wrap:nowrap;align-items:flex-start;gap:14px;padding:14px 16px;border-radius:16px}.card-s .top{order:0}.card-s .num,.card-s .go{display:none}.card-s .txt{flex:1 1 0;min-width:0}.ico{width:40px;height:40px;border-radius:11px}.ico svg{width:22px;height:22px}.card-s h3{font-size:17px}.card-s p{font-size:13.5px;line-height:1.5}.card-s .txt{gap:3px}}
+@media (max-width:600px){
+  /* služby na mobile: karty vedľa seba na posúvanie prstom */
+  .svc{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin:0 calc(var(--pad) * -1);padding:4px var(--pad) 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .svc::-webkit-scrollbar{display:none}
+  .svc>.card-s,.svc>.card-s:nth-child(n+4),.svc>.card-s:last-child{flex:0 0 min(80%,300px);grid-column:auto;scroll-snap-align:start}
+  .card-s{gap:12px;padding:18px 18px 16px;border-radius:20px;box-shadow:0 14px 30px -22px rgba(0,0,0,.35)}
+  .card-s .num{display:block}
+  .ico{width:44px;height:44px;border-radius:12px}.ico svg{width:24px;height:24px}
+  .card-s h3{font-size:18px}.card-s p{font-size:14px;line-height:1.5}.card-s .txt{gap:5px}
+  .card-s .go{font-size:12px;padding-top:4px}
+  .svc .card-s.rv:not(.in){transform:translateX(56px)}
+  .svc .card-s.rv:nth-child(2){transition-delay:.08s}.svc .card-s.rv:nth-child(3){transition-delay:.16s}.svc .card-s.rv:nth-child(4){transition-delay:.24s}.svc .card-s.rv:nth-child(5){transition-delay:.32s}
+  .svc-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:2px}
+  .svc-dots button{width:7px;height:7px;padding:0;border:0;border-radius:999px;background:#C9CDD1;cursor:pointer;transition:width .35s var(--ease),background .35s}
+  .svc-dots button.on{width:22px;background:var(--blue)}
+  .svc-dots button::after{content:"";position:absolute;inset:-10px -4px}
+  .svc-dots button{position:relative}
+}
+.svc-dots{display:none}
+@media (max-width:600px){.svc-dots{display:flex}}
 .card-s .txt{position:relative;display:flex;flex-direction:column;gap:6px}
 
 /* projects */
@@ -703,6 +722,7 @@ form#form:hover::after{opacity:1}
         <span class="go"><span lang="de">Anfragen</span><span lang="sk">Opýtať sa</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
     </div>
+    <div class="svc-dots" id="svcDots" role="tablist" data-a-de="Leistungen" data-a-sk="Služby" aria-label="Leistungen"></div>
   </div>
 </section>
 
@@ -968,6 +988,31 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
     es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: .12, rootMargin: '0px 0px -40px 0px' }) : null;
   document.querySelectorAll('.rv').forEach(function(el){ if(io) io.observe(el); else el.classList.add('in'); });
+
+  /* ---------- služby: na mobile posúvanie prstom + bodky ---------- */
+  (function(){
+    var svc = document.querySelector('.svc'), dots = document.getElementById('svcDots'); if(!svc || !dots) return;
+    var cards = Array.prototype.slice.call(svc.querySelectorAll('.card-s')), cur = 0, mq = matchMedia('(max-width:600px)');
+    cards.forEach(function(c, i){
+      var d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', String(i + 1));
+      d.addEventListener('click', function(){ svc.scrollTo({ left: c.offsetLeft - svc.offsetLeft - parseFloat(getComputedStyle(svc).paddingLeft), behavior: reduce ? 'auto' : 'smooth' }); });
+      dots.appendChild(d);
+    });
+    function mark(){
+      var x = svc.scrollLeft, best = 0, bd = 1e9, pl = parseFloat(getComputedStyle(svc).paddingLeft) || 0;
+      cards.forEach(function(c, i){ var d = Math.abs(c.offsetLeft - svc.offsetLeft - pl - x); if(d < bd){ bd = d; best = i; } });
+      if(svc.scrollLeft + svc.clientWidth >= svc.scrollWidth - 4) best = cards.length - 1;
+      if(best !== cur && mq.matches) haptic('select');
+      cur = best; Array.prototype.forEach.call(dots.children, function(d, i){ d.classList.toggle('on', i === cur); d.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+    }
+    var t = 0; svc.addEventListener('scroll', function(){ cancelAnimationFrame(t); t = requestAnimationFrame(mark); }, { passive: true });
+    mark();
+    // na mobile sa karty objavia naraz (postupne zľava doprava), keď sa sekcia dostane na obrazovku
+    if(io){
+      var so = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && mq.matches){ cards.forEach(function(c){ c.classList.add('in'); io.unobserve(c); }); so.disconnect(); } }); }, { threshold: .2 });
+      so.observe(svc);
+    }
+  })();
 
   /* ---------- dáta projektov ---------- */
   // jednotný tvar: { kat, de, sk, desc_de, desc_sk, ort, photos: [{ full, thumb }] }
