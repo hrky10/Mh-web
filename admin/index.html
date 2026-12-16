@@ -775,31 +775,44 @@ function sortable(container, itemSel, onEnd) {
   const items = () => $$(itemSel, container);
   let st = null;   // { el, id, x0, y0, timer, active, ghost, dx, dy, order0 }
   const isCtl = (t) => t.closest('button:not(.open),a:not(.thumb),input,label,textarea,select,.chk');
-  const flip = (fn) => { const first = new Map(items().map(e => [e, e.getBoundingClientRect()])); fn();
-    items().forEach(e => { if (e === st.el) return; const a = first.get(e), b = e.getBoundingClientRect(); if (!a) return; const dx = a.left - b.left, dy = a.top - b.top; if (!dx && !dy) return;
-      e.style.transition = 'none'; e.style.transform = `translate(${dx}px,${dy}px)`; requestAnimationFrame(() => { e.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; e.style.transform = ''; }); }); };
+  // „sloty“ = skutočné miesta položiek v mriežke (bez animácie) – podľa nich sa určuje, kam prst ukazuje
+  let slots = [], lock = 0;
+  const measure = () => { const sx = scrollX, sy = scrollY; slots = items().map(e => { const r = e.getBoundingClientRect(); return [e, r.left + sx, r.top + sy, r.right + sx, r.bottom + sy]; }); };
+  const slotAt = (x, y) => { const X = x + scrollX, Y = y + scrollY; const h = slots.find(([, l, t, r, b]) => X >= l && X <= r && Y >= t && Y <= b); if (h) return h[0];
+    const mine = slots.find(([e]) => e === st.el); if (mine) { const [, l, t, r, b] = mine; if (Math.hypot(Math.max(l - X, 0, X - r), Math.max(t - Y, 0, Y - b)) < 40) return st.el; }   // v medzere pri svojom mieste = ostať
+    // mimo položiek (medzera / okraj): najbližšia, ak je prst do 40 px od nej
+    let best = null, bd = 40; slots.forEach(([e, l, t, r, b]) => { const d = Math.hypot(Math.max(l - X, 0, X - r), Math.max(t - Y, 0, Y - b)); if (d < bd) { bd = d; best = e; } }); return best; };
+  const flip = (fn) => {
+    const first = new Map(items().map(e => [e, e.getBoundingClientRect()])); fn();
+    items().forEach(e => { e.style.transition = 'none'; e.style.transform = 'none'; });
+    measure();
+    items().forEach(e => { if (e === st.el) { e.style.transform = ''; return; } const a = first.get(e), b = e.getBoundingClientRect(); const dx = a.left - b.left, dy = a.top - b.top;
+      if (!dx && !dy) { e.style.transform = ''; return; }
+      e.style.transform = `translate(${dx}px,${dy}px)`; e.offsetWidth; e.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)'; e.style.transform = ''; });
+  };
   const begin = () => {
     if (!st || st.active) return; st.active = true; clearTimeout(st.timer);
     const r = st.el.getBoundingClientRect(); st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
     const g = st.el.cloneNode(true); g.classList.add('sort-ghost'); g.removeAttribute('id');
     Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 9999, pointerEvents: 'none' });
-    document.body.appendChild(g); st.ghost = g; st.el.classList.add('drag'); document.body.classList.add('sorting');
+    document.body.appendChild(g); st.ghost = g; st.el.classList.add('drag'); measure(); document.body.classList.add('sorting');
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   };
   let raf = 0, lastX = 0, lastY = 0;
   const autoScroll = () => { if (!st || !st.active) return; const m = 70, h = innerHeight; let v = 0;
-    if (lastY < m) v = -Math.ceil((m - lastY) / 6); else if (lastY > h - m - 70) v = Math.ceil((lastY - (h - m - 70)) / 6);
-    if (v) { scrollBy(0, v); moveTo(lastX, lastY); } raf = requestAnimationFrame(autoScroll); };
-  const moveTo = (x, y) => {
+    const bot = h - (matchMedia('(max-width:900px)').matches ? 100 : 0); if (lastY < m) v = -Math.ceil((m - lastY) / 8); else if (lastY > bot - m) v = Math.ceil((lastY - (bot - m)) / 8);
+    if (v) scrollBy(0, v); moveTo(lastX, lastY); raf = requestAnimationFrame(autoScroll); };
+  const moveTo = (x, y, force) => {
     st.ghost.style.left = (x - st.dx) + 'px'; st.ghost.style.top = (y - st.dy) + 'px';
-    const t = document.elementFromPoint(x, y); const over = t && t.closest(itemSel);
-    if (!over || over === st.el || !container.contains(over)) return;
+    if (performance.now() < lock && !force) return;        // počkať, kým dobehne posun ostatných
+    const over = slotAt(x, y); if (!over || over === st.el) return;
     const all = items(), after = all.indexOf(st.el) < all.indexOf(over);   // položka zaujme miesto tej, nad ktorou je prst
     const ref = after ? over.nextSibling : over; if (ref === st.el) return;
-    flip(() => container.insertBefore(st.el, ref));
+    flip(() => container.insertBefore(st.el, ref)); lock = performance.now() + 160;
   };
   const finish = () => {
     if (!st) return; clearTimeout(st.timer); cancelAnimationFrame(raf);
+    if (st.active) moveTo(lastX, lastY, true);
     const was = st.active, el = st.el, order0 = st.order0;
     if (was) {
       const r = el.getBoundingClientRect(), g = st.ghost;
