@@ -303,6 +303,20 @@ dialog.lb[open]{display:flex;flex-direction:column;animation:lbIn .35s var(--eas
 .lb-nav{position:absolute;top:50%;transform:translateY(-50%)}
 .lb-prev{left:clamp(8px,2vw,28px)}.lb-next{right:clamp(8px,2vw,28px)}
 @media (max-width:600px){.lb-nav{top:auto;bottom:-64px;transform:none}.lb-prev{left:auto;right:76px}.lb-next{right:var(--pad)}.lb-bot{padding-right:150px}}
+@media (max-width:600px){.lb-stage{padding:0 8px}.lb-stage img{border-radius:12px}}
+/* telefón otočený na šírku: fotka cez celú výšku, popis a tlačidlá cez fotku */
+@media (orientation:landscape) and (max-height:560px){
+  .lb-top,.lb-bot{position:absolute;left:0;right:0;z-index:3;padding:10px 16px;pointer-events:none}
+  .lb-top{top:0;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent)}
+  .lb-bot{bottom:0;padding:22px 16px 10px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+  .lb-top .ibtn,.lb-bot *{pointer-events:auto}
+  .lb-stage{padding:6px 64px}
+  .lb-stage img{border-radius:10px}
+  .lb-nav{top:50%;bottom:auto;transform:translateY(-50%);width:44px;height:44px;background:rgba(10,10,10,.55)}
+  .lb-prev{left:10px;right:auto}.lb-next{right:10px}
+  .lb-cap b{font-size:16px}.lb-cap p{display:none}
+  .lb-top .ibtn{width:42px;height:42px;background:rgba(10,10,10,.55)}
+}
 
 /* contact */
 .contact-sec{background:linear-gradient(180deg,#161616 0%,#1B1C1E 100%)}
