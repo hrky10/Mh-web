@@ -219,8 +219,7 @@ insert into public.texts (key, grp, label, de, sk, single, multiline, sort) valu
   ('hero.cta1',         'hero', 'Tlačidlo 1', 'Anfrage senden', 'Poslať dopyt', false, false, 50),
   ('hero.cta2',         'hero', 'Tlačidlo 2', 'Projekte ansehen', 'Pozrieť projekty', false, false, 60),
 
-  ('svc.title',         'svc', 'Nadpis sekcie', 'Was wir montieren.', 'Čo montujeme.', false, false, 10),
-  ('svc.title_em',      'svc', 'Nadpis – sivá časť', 'Und wie.', 'A ako.', false, false, 20),
+  ('svc.title',         'svc', 'Nadpis sekcie', 'Was wir für Sie montieren', 'Čo pre vás montujeme', false, false, 10),
   ('svc.lead',          'svc', 'Popis sekcie', 'Ein Ansprechpartner für den mechanischen Teil – vom Abladen bis zur Abnahme.', 'Jeden partner na mechanickú časť – od vyloženia po odovzdanie.', false, true, 30),
   ('svc.1.title',       'svc', 'Služba 1 – názov', 'CNC-Maschinen', 'CNC stroje', false, false, 40),
   ('svc.1.text',        'svc', 'Služba 1 – popis', 'Bearbeitungszentren, Dreh- und Fräsmaschinen.', 'Obrábacie centrá, sústruhy a frézky.', false, false, 41),
@@ -233,11 +232,9 @@ insert into public.texts (key, grp, label, de, sk, single, multiline, sort) valu
   ('svc.6.title',       'svc', 'Služba 6 – názov', 'Service & Umbau', 'Servis a úpravy', false, false, 90),
   ('svc.6.text',        'svc', 'Služba 6 – popis', 'Nacharbeiten, Teiletausch, kurzfristige Einsätze.', 'Dodatočné práce, výmena dielov, rýchle výjazdy.', false, false, 91),
 
-  ('proj.title',        'proj', 'Nadpis sekcie', 'Aus unserer Arbeit.', 'Z našej práce.', false, false, 10),
-  ('proj.title_em',     'proj', 'Nadpis – sivá časť', 'Vor Ort.', 'Priamo na mieste.', false, false, 20),
+  ('proj.title',        'proj', 'Nadpis sekcie', 'Einblicke in unsere Montagen', 'Pohľad do našich montáží', false, false, 10),
 
-  ('contact.title',     'contact', 'Nadpis sekcie', 'Nächste Montage', 'Plánujete ďalšiu', false, false, 10),
-  ('contact.title_em',  'contact', 'Nadpis – sivá časť', 'planen?', 'montáž?', false, false, 20),
+  ('contact.title',     'contact', 'Nadpis sekcie', 'Sprechen wir über Ihr Projekt', 'Porozprávajme sa o vašom projekte', false, false, 10),
   ('contact.lead',      'contact', 'Popis', 'Maschine, Standort und Zeitraum genügen – Sie erhalten ein Angebot, abgerechnet pro Kalenderwoche.', 'Stačí stroj, miesto a termín – dostanete ponuku, fakturované po kalendárnych týždňoch.', false, true, 30),
   ('contact.btn',       'contact', 'Tlačidlo formulára', 'Anfrage senden', 'Odoslať dopyt', false, false, 40),
 
@@ -312,8 +309,7 @@ returns void language sql security invoker set search_path = public as $$
 $$;
 grant execute on function public.reorder_jobs(uuid[]) to authenticated;
 insert into public.texts (key, grp, label, de, sk, single, multiline, sort) values
-  ('jobs.title',    'jobs', 'Nadpis sekcie', 'Karriere bei MH.', 'Kariéra v MH.', false, false, 10),
-  ('jobs.title_em', 'jobs', 'Nadpis – sivá časť', 'Wir suchen Verstärkung.', 'Hľadáme posily.', false, false, 20),
+  ('jobs.title',    'jobs', 'Nadpis sekcie', 'Verstärke unser Montageteam', 'Posilni náš montážny tím', false, false, 10),
   ('jobs.lead',     'jobs', 'Popis sekcie', 'Sie montieren gerne präzise und sauber? Dann passen Sie zu uns.', 'Montujete radi presne a čisto? Potom patríte k nám.', false, true, 30),
   ('jobs.btn',      'jobs', 'Tlačidlo pri ponuke', 'Stelle ansehen', 'Zobraziť ponuku', false, false, 40),
   ('jobs.apply',    'jobs', 'Tlačidlo „Prihlásiť sa“', 'Jetzt bewerben', 'Mám záujem', false, false, 50),
