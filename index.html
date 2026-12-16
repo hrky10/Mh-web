@@ -702,8 +702,7 @@ form#form:hover::after{opacity:1}
       <p class="lead rv d2" lang="de" data-t="contact.lead">Beschreiben Sie uns Ihr Projekt. Teilen Sie uns den Maschinentyp, den Einsatzort und den gewünschten Zeitraum mit. Wir melden uns mit einer passenden Lösung.</p>
       <p class="lead rv d2" lang="sk" data-t="contact.lead">Predstavte nám svoj projekt. Stačí uviesť typ stroja, miesto realizácie a požadovaný termín. Ozveme sa vám s návrhom riešenia.</p>
     </div>
-    <form id="form" class="rv d1" name="anfrage" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
-      <input type="hidden" name="form-name" value="anfrage">
+    <form id="form" class="rv d1" name="anfrage" method="POST" novalidate>
       <p hidden><label>Bot <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
       <div class="f"><label for="f1"><span lang="de">Name</span><span lang="sk">Meno a priezvisko</span></label><input id="f1" name="name" autocomplete="name" maxlength="200" required></div>
       <div class="f"><label for="f2"><span lang="de">Firma</span><span lang="sk">Firma</span> <i class="opt"><span lang="de">(optional)</span><span lang="sk">(nepovinné)</span></i></label><input id="f2" name="firma" autocomplete="organization" maxlength="200"></div>
@@ -769,27 +768,9 @@ form#form:hover::after{opacity:1}
 <div class="mh-toast" id="mhToast" role="status" aria-live="polite"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><div><b id="mhToastT"></b><small id="mhToastS"></small></div></div>
 <script src="assets/mh-config.js"></script>
 <script>
-/* =====================================================================
-   NASTAVENIA – lokálny režim (keď nie je pripojený Supabase)
-   Po pripojení Supabase (assets/mh-config.js) sa projekty, fotky, texty
-   a kontakty berú z administrácie a tento zoznam sa ignoruje.
-   ===================================================================== */
-var EMAIL = 'hrky10@gmail.com';   // ← záložný e-mail pre formulár
-
-/* HERO FOTKA: daj veľkú fotku stroja alebo montáže do priečinka "fotky"
-   pod názvom hero.jpg (na šírku, cca 2400 px). Kým tam nie je, zobrazí sa technická ilustrácia. */
-var HERO_FOTO = 'fotky/hero.jpg';
-
-/* GALÉRIA v lokálnom režime: kategórie 'cnc', 'foerder', 'verpackung'. */
-var PROJEKTE = [
-  { foto: 'fotky/01.jpg', kat: 'cnc',        de: 'Montage Bearbeitungszentrum',    sk: 'Montáž obrábacieho centra',   ort: '[Ort], DE' },
-  { foto: 'fotky/02.jpg', kat: 'foerder',    de: 'Rollenförderer, 40 m',           sk: 'Valčekový dopravník, 40 m',   ort: '[Ort], DE' },
-  { foto: 'fotky/03.jpg', kat: 'verpackung', de: 'Kartonierer – Aufbau',           sk: 'Kartónovací stroj – montáž',  ort: '[Ort], DE' },
-  { foto: 'fotky/04.jpg', kat: 'cnc',        de: 'Ausrichten Drehmaschine',        sk: 'Vyrovnanie sústruhu',         ort: '[Ort], DE' },
-  { foto: 'fotky/05.jpg', kat: 'foerder',    de: 'Bandförderer mit Übergabe',      sk: 'Pásový dopravník s presypom', ort: '[Ort], SK' },
-  { foto: 'fotky/06.jpg', kat: 'verpackung', de: 'Palettierer und Stretchwickler', sk: 'Paletizér a ovíjačka',        ort: '[Ort], DE' }
-];
-var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť viac“
+/* ===================================================================== */
+var EMAIL = 'hrky10@gmail.com';   // záložný e-mail pre formulár (prepíše ho údaj z adminu)
+var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom „Zobraziť všetky projekty“
 /* ===================================================================== */
 
 (function(){
@@ -872,13 +853,8 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && body.classList.contains('menu-open')) setMenu(false); });
   window.addEventListener('resize', function(){ if(window.innerWidth > 960 && body.classList.contains('menu-open')) setMenu(false); });
 
-  /* ---------- hero fotka + parallax ---------- */
+  /* ---------- hero parallax ---------- */
   var heroMedia = document.getElementById('heroMedia');
-  if(HERO_FOTO){
-    var hi = new Image(); hi.alt = ''; hi.decoding = 'async'; hi.fetchPriority = 'high';
-    hi.onload = function(){ heroMedia.innerHTML = ''; heroMedia.appendChild(hi); };
-    hi.src = HERO_FOTO;
-  }
   var glow = document.getElementById('heroGlow');
   if(!reduce){
     var ticking = false;
@@ -912,9 +888,6 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
   /* ---------- dáta projektov ---------- */
   // jednotný tvar: { kat, de, sk, desc_de, desc_sk, ort, photos: [{ full, thumb }] }
   var DATA = [], loading = !!SB;
-  function localData(){
-    return PROJEKTE.map(function(p){ return { kat: p.kat, de: p.de, sk: p.sk, desc_de: p.desc_de || '', desc_sk: p.desc_sk || '', ort: p.ort || '', photos: p.foto ? [{ full: p.foto, thumb: p.foto }] : [] }; });
-  }
   function pubUrl(path){ return SB + '/storage/v1/object/public/' + encodeURIComponent(CFG.BUCKET || 'fotky') + '/' + String(path).split('/').map(encodeURIComponent).join('/'); }
   function sbGet(q){
     return fetch(SB + '/rest/v1/' + q, { headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY } })
@@ -1285,7 +1258,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
   });
   stage.addEventListener('touchcancel', function(){ if(drag && drag.el){ drag.el.style.transition = 'transform .4s ease'; drag.el.style.transform = ''; drag.el.style.opacity = ''; lb.style.background = ''; } drag = null; });
 
-  /* ---------- formulár → priamo odoslaný (Netlify Forms), záloha e-mail ---------- */
+  /* ---------- formulár → databáza (admin Dopyty) + e-mail cez FormSubmit, záloha mailto ---------- */
   var form = document.getElementById('form'), formMsg = document.getElementById('formMsg');
   function mailFallback(d){
     var subject = 'Anfrage: ' + d.get('art') + (d.get('firma') ? ' – ' + d.get('firma') : '');
@@ -1456,10 +1429,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
       headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ name: String(d.get('name') || '').slice(0, 200), firma: String(d.get('firma') || '').slice(0, 200), email: String(d.get('email') || '').slice(0, 200), art: String(d.get('art') || '').slice(0, 100), msg: String(d.get('msg') || '').slice(0, 5000), lang: lang })
     }).then(ok) : Promise.reject(new Error('no db'));
-    // 2) Netlify Forms (posiela e-mailové upozornenie, ak je zapnuté)
-    var toNetlify = !/netlify\.app$/.test(location.hostname) ? Promise.reject(new Error('not netlify')) :
-      fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(d).toString() }).then(ok);
-    // 3) e-mail na adresu z administrácie (FormSubmit – bez registrácie, aktivované)
+    // 2) e-mail na adresu z administrácie (FormSubmit – bez registrácie, aktivované)
     var to = String(EMAIL || '').trim().toLowerCase();
     var toMail = (to.indexOf('@') > 0 && to !== 'info@example.com') ? fetch('https://formsubmit.co/ajax/' + to.replace(/[^a-z0-9@._+-]/g, ''), {
       method: 'POST',
@@ -1470,7 +1440,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
         Meno: d.get('name'), Firma: d.get('firma') || '–', 'E-mail': d.get('email'), Stroj: d.get('art'), 'Správa': d.get('msg'), Jazyk: lang.toUpperCase()
       })
     }).then(ok) : Promise.reject(new Error('no email'));
-    var done = false, pending = 3;
+    var done = false, pending = 2;
     function success(){
       if(done) return; done = true;
       btn.disabled = false; btn.style.opacity = '';
@@ -1488,7 +1458,7 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
       setMsg('Senden nicht möglich – Ihr E-Mail-Programm wird geöffnet.', 'Odoslanie sa nepodarilo – otvorí sa váš e-mailový program.');
       mailFallback(d);
     }
-    [withTimeout(toDb, 12000), withTimeout(toNetlify, 12000), withTimeout(toMail, 15000)].forEach(function(p){ p.then(success, failed); });
+    [withTimeout(toDb, 12000), withTimeout(toMail, 15000)].forEach(function(p){ p.then(success, failed); });
   });
 
   /* Impressum / Datenschutz – text z adminu (Texty → Právne texty) */
@@ -1515,7 +1485,6 @@ var NA_STRANKU = 9;   // koľko projektov ukázať pred tlačidlom „Zobraziť 
   function legalFromHash(){ if(location.hash === '#impressum') openLegal('impressum'); else if(location.hash === '#datenschutz') openLegal('privacy'); }
   legalFromHash(); window.addEventListener('hashchange', legalFromHash);
   document.getElementById('y').textContent = new Date().getFullYear();
-  if(!SB) DATA = localData();
   var saved = null; try{ saved = localStorage.getItem('mh-lang'); }catch(e){}
   var nl = (navigator.language || '').toLowerCase();
   setLang(saved === 'de' || saved === 'sk' ? saved : (nl.indexOf('sk') === 0 || nl.indexOf('cs') === 0 ? 'sk' : 'de'));

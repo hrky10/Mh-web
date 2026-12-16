@@ -1320,7 +1320,6 @@ async function Inquiries() {
         <div class="inq-h"><b>${esc(r.name)}${r.firma ? ` <span class="muted" style="font-weight:500">· ${esc(r.firma)}</span>` : ''}</b><span class="muted">${fmt(r.created_at)} · ${ago(r.created_at)}</span></div>
         <div class="inq-meta">${r.art ? `<span class="chip">${esc(r.art)}</span>` : ''}<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.lang ? `<span class="flag">${esc(r.lang.toUpperCase())}</span>` : ''}${r.is_read ? '' : '<span class="chip pub">NOVÝ</span>'}</div>
         <p class="inq-msg">${esc(r.msg)}</p>
-        ${r.notified_at ? '<span class="hint" style="color:var(--green)">✓ Upozornenie e-mailom odoslané</span>' : (r.notify_error ? `<span class="hint" style="color:var(--red)">E-mail sa neodoslal: ${esc(r.notify_error)}</span>` : '')}
         <div class="inq-act">
           <a class="btn sm p" href="mailto:${esc(r.email)}?subject=${subj}" data-reply>${ic('reply')}Odpovedať</a>
           <button class="btn sm" data-read>${ic(r.is_read ? 'mail' : 'check')}${r.is_read ? 'Označiť ako nový' : 'Vybavené'}</button>

@@ -242,7 +242,6 @@ insert into public.texts (key, grp, label, de, sk, single, multiline, sort) valu
 
   ('data.phone',        'data', 'Telefón (napr. +421 900 123 456)', '+421 [TELEFÓN]', '+421 [TELEFÓN]', true, false, 10),
   ('data.email',        'data', 'E-mail (sem chodia dopyty z formulára)', '', '', true, false, 20),
-  ('data.owner',        'data', 'Meno v pätičke', 'Marek [Priezvisko]', 'Marek [Priezvisko]', true, false, 30),
   ('data.ico',          'data', 'IČO', '[00000000]', '[00000000]', true, false, 40)
 on conflict (key) do nothing;
 
@@ -278,34 +277,6 @@ create policy "inquiries_admin_delete" on public.inquiries
 grant insert on public.inquiries to anon, authenticated;
 grant select, update, delete on public.inquiries to authenticated;
 delete from public.texts where key in ('svc.4.title', 'svc.4.text');
-
-
--- ---------------------------------------------------------------------
--- 11) E-MAILOVÉ UPOZORNENIE na nový dopyt (Edge Function notify-inquiry + Resend)
---     Edge Function: supabase/functions/notify-inquiry/index.ts (verify_jwt = false)
---     Secret v Supabase → Edge Functions → Secrets: RESEND_API_KEY
--- ---------------------------------------------------------------------
-create extension if not exists pg_net;
-alter table public.inquiries add column if not exists notified_at timestamptz;
-alter table public.inquiries add column if not exists notify_error text;
-drop policy if exists "inquiries_public_insert" on public.inquiries;
-create policy "inquiries_public_insert" on public.inquiries
-  for insert to anon, authenticated
-  with check (is_read = false and notified_at is null and notify_error is null);
-create or replace function public.notify_new_inquiry()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  perform net.http_post(
-    url := 'https://lxyeetmdexjovxjthbdz.supabase.co/functions/v1/notify-inquiry',
-    body := jsonb_build_object('id', new.id),
-    headers := '{"Content-Type": "application/json"}'::jsonb,
-    timeout_milliseconds := 10000);
-  return new;
-end; $$;
-revoke execute on function public.notify_new_inquiry() from public, anon, authenticated;
-drop trigger if exists inquiries_notify on public.inquiries;
-create trigger inquiries_notify after insert on public.inquiries
-  for each row execute function public.notify_new_inquiry();
 
 
 -- ---------------------------------------------------------------------
