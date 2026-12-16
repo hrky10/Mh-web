@@ -180,9 +180,8 @@ select.in option{background:#1F1F1F}
 .plist{display:flex;flex-direction:column;gap:10px}
 .prow{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s,transform .2s,opacity .2s}
 .prow:hover{border-color:var(--line-2)}
-.prow.drag{opacity:.4}
 .prow.over{border-color:var(--blue);box-shadow:0 0 0 3px rgba(41,171,226,.15)}
-.handle{width:28px;height:40px;display:grid;place-items:center;color:var(--s6);cursor:grab;flex:0 0 auto}
+.handle{width:28px;height:40px;display:grid;place-items:center;color:var(--s6);cursor:grab;flex:0 0 auto;touch-action:none}
 .handle svg{width:18px;height:18px}
 .thumb{width:84px;height:62px;border-radius:11px;overflow:hidden;flex:0 0 auto;background:radial-gradient(120% 90% at 100% 0%,#2E3236,#1C1C1C 70%);display:grid;place-items:center;border:1px solid var(--line)}
 .thumb img{width:100%;height:100%;object-fit:cover}
@@ -196,7 +195,7 @@ select.in option{background:#1F1F1F}
 .updown .ib svg{width:15px;height:15px}
 @media (max-width:700px){
   .prow{flex-wrap:wrap;gap:10px;padding:10px}
-  .handle{display:none}
+  .handle{touch-action:none}
   .thumb{width:72px;height:56px}
   .pinfo{flex:1 1 calc(100% - 90px)}
   .pacts{width:100%;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line)}
@@ -250,12 +249,16 @@ select.in option{background:#1F1F1F}
 .ph{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#222;border:1px solid var(--line);transition:border-color .2s,box-shadow .2s,opacity .2s}
 .ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
 .ph:hover img{transform:scale(1.04)}
-.ph.drag{opacity:.35}
+.ph.drag,.prow.drag{opacity:.25;filter:grayscale(1)}
+.sort-ghost{box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px var(--blue);transform:scale(1.04);opacity:.96;border-radius:14px}
+body.sorting{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.ph,.prow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ph img{-webkit-user-drag:none}
 .ph.over{border-color:var(--blue);box-shadow:0 0 0 3px rgba(41,171,226,.2)}
 .ph.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(41,171,226,.35)}
 .ph .tag{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;background:rgba(41,171,226,.92);color:#0E1A20;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.06em}
 .ph .tag.gray{background:rgba(20,20,20,.75);color:var(--s2);backdrop-filter:blur(6px)}
-.ph .tools{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:4px;padding:6px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.ph .tools{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:flex-end;gap:4px;padding:6px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
 .ph .tools .ib{width:32px;height:32px;min-height:32px;border-radius:9px;background:rgba(20,20,20,.7);border-color:rgba(255,255,255,.15);backdrop-filter:blur(6px)}
 .ph .tools .ib svg{width:15px;height:15px}
 .ph .tools .ib.on{color:var(--blue);border-color:var(--blue)}
@@ -764,16 +767,75 @@ async function recropPhoto(x, opts = {}) {
 }
 
 /* ---------- drag & drop poradie ---------- */
+/* Presúvanie potiahnutím – prst aj myš.
+   Mobil: podrž položku (~0,3 s), zavibruje, potom ju potiahni. Za úchyt (.handle) sa dá ťahať hneď. */
 function sortable(container, itemSel, onEnd) {
-  let dragEl = null;
-  $$(itemSel, container).forEach(el => {
-    el.draggable = true;
-    el.addEventListener('dragstart', (e) => { dragEl = el; el.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', el.dataset.id); } catch (x) {} });
-    el.addEventListener('dragend', () => { el.classList.remove('drag'); $$('.over', container).forEach(x => x.classList.remove('over')); if (dragEl) { dragEl = null; onEnd($$(itemSel, container).map(x => x.dataset.id)); } });
-    el.addEventListener('dragover', (e) => { if (!dragEl || dragEl === el) return; e.preventDefault(); const r = el.getBoundingClientRect(); const horiz = getComputedStyle(container).display === 'grid'; const after = horiz ? (e.clientX - r.left) > r.width / 2 : (e.clientY - r.top) > r.height / 2; el.classList.add('over'); container.insertBefore(dragEl, after ? el.nextSibling : el); });
-    el.addEventListener('dragleave', () => el.classList.remove('over'));
-    el.addEventListener('drop', (e) => e.preventDefault());
-  });
+  if (container._sortAbort) container._sortAbort.abort();   // pri prekreslení nezdvojovať
+  const ac = new AbortController(); container._sortAbort = ac; const sig = { signal: ac.signal };
+  const items = () => $$(itemSel, container);
+  let st = null;   // { el, id, x0, y0, timer, active, ghost, dx, dy, order0 }
+  const isCtl = (t) => t.closest('button:not(.open),a:not(.thumb),input,label,textarea,select,.chk');
+  const flip = (fn) => { const first = new Map(items().map(e => [e, e.getBoundingClientRect()])); fn();
+    items().forEach(e => { if (e === st.el) return; const a = first.get(e), b = e.getBoundingClientRect(); if (!a) return; const dx = a.left - b.left, dy = a.top - b.top; if (!dx && !dy) return;
+      e.style.transition = 'none'; e.style.transform = `translate(${dx}px,${dy}px)`; requestAnimationFrame(() => { e.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; e.style.transform = ''; }); }); };
+  const begin = () => {
+    if (!st || st.active) return; st.active = true; clearTimeout(st.timer);
+    const r = st.el.getBoundingClientRect(); st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
+    const g = st.el.cloneNode(true); g.classList.add('sort-ghost'); g.removeAttribute('id');
+    Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 9999, pointerEvents: 'none' });
+    document.body.appendChild(g); st.ghost = g; st.el.classList.add('drag'); document.body.classList.add('sorting');
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  };
+  let raf = 0, lastX = 0, lastY = 0;
+  const autoScroll = () => { if (!st || !st.active) return; const m = 70, h = innerHeight; let v = 0;
+    if (lastY < m) v = -Math.ceil((m - lastY) / 6); else if (lastY > h - m - 70) v = Math.ceil((lastY - (h - m - 70)) / 6);
+    if (v) { scrollBy(0, v); moveTo(lastX, lastY); } raf = requestAnimationFrame(autoScroll); };
+  const moveTo = (x, y) => {
+    st.ghost.style.left = (x - st.dx) + 'px'; st.ghost.style.top = (y - st.dy) + 'px';
+    const t = document.elementFromPoint(x, y); const over = t && t.closest(itemSel);
+    if (!over || over === st.el || !container.contains(over)) return;
+    const all = items(), after = all.indexOf(st.el) < all.indexOf(over);   // položka zaujme miesto tej, nad ktorou je prst
+    const ref = after ? over.nextSibling : over; if (ref === st.el) return;
+    flip(() => container.insertBefore(st.el, ref));
+  };
+  const finish = () => {
+    if (!st) return; clearTimeout(st.timer); cancelAnimationFrame(raf);
+    const was = st.active, el = st.el, order0 = st.order0;
+    if (was) {
+      const r = el.getBoundingClientRect(), g = st.ghost;
+      g.style.transition = 'left .18s ease, top .18s ease'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+      setTimeout(() => { g.remove(); el.classList.remove('drag'); }, 190);
+      document.body.classList.remove('sorting');
+      const ids = items().map(x => x.dataset.id);
+      if (ids.join() !== order0) onEnd(ids);
+      const stop = (e) => { e.stopPropagation(); e.preventDefault(); };   // neotvárať položku po pustení
+      container.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => container.removeEventListener('click', stop, { capture: true }), 400);
+    }
+    st = null;
+  };
+  container.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || st) return; const el = e.target.closest(itemSel); if (!el || !container.contains(el)) return;
+    const onHandle = !!e.target.closest('.handle'); if (!onHandle && isCtl(e.target)) return;
+    st = { el, x0: e.clientX, y0: e.clientY, active: false, order0: items().map(x => x.dataset.id).join(), pid: e.pointerId, touch: e.pointerType !== 'mouse' };
+    lastX = e.clientX; lastY = e.clientY;
+    if (onHandle) { e.preventDefault(); begin(); raf = requestAnimationFrame(autoScroll); }
+    else if (st.touch) st.timer = setTimeout(() => { begin(); raf = requestAnimationFrame(autoScroll); }, 320);
+  }, sig);
+  window.addEventListener('pointermove', (e) => {
+    if (!st || e.pointerId !== st.pid) return; lastX = e.clientX; lastY = e.clientY;
+    if (!st.active) {
+      const d = Math.hypot(e.clientX - st.x0, e.clientY - st.y0);
+      if (st.touch) { if (d > 8) finish(); return; }          // prst sa pohol skôr → je to posúvanie stránky
+      if (d > 6) { begin(); raf = requestAnimationFrame(autoScroll); } else return;
+    }
+    e.preventDefault(); moveTo(e.clientX, e.clientY);
+  }, { passive: false, signal: ac.signal });
+  window.addEventListener('pointerup', (e) => { if (st && e.pointerId === st.pid) finish(); }, sig);
+  window.addEventListener('pointercancel', (e) => { if (st && e.pointerId === st.pid) finish(); }, sig);
+  container.addEventListener('touchmove', (e) => { if (st && st.active) e.preventDefault(); }, { passive: false, signal: ac.signal });
+  container.addEventListener('contextmenu', (e) => { if (e.target.closest(itemSel)) e.preventDefault(); }, sig);
+  window.addEventListener('hashchange', () => ac.abort(), { once: true, signal: ac.signal });
+  items().forEach(el => { el.draggable = false; $$('img,a', el).forEach(x => x.draggable = false); });
 }
 function move(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; }
 
@@ -938,7 +1000,7 @@ async function Projects() {
       <label class="search">${ic('zoom')}<input class="in" id="q" type="search" placeholder="Hľadať projekt…" aria-label="Hľadať projekt"></label>
     </div>
     <div class="plist" id="plist"></div>
-    <p class="hint" id="ordHint" style="margin-top:14px">Poradie zmeníš potiahnutím za úchyt alebo šípkami. Rovnaké poradie bude na webe.</p>`;
+    <p class="hint" id="ordHint" style="margin-top:14px">Poradie zmeníš potiahnutím za úchyt ⠿ (alebo podrž riadok a potiahni). Rovnaké poradie bude na webe.</p>`;
   const list = $('#plist');
   const filtered = () => projects.filter(p => (kat === 'all' || p.kat === kat) && (!q || `${p.title_sk} ${p.title_de} ${p.ort}`.toLowerCase().includes(q)));
   const canOrder = () => kat === 'all' && !q;
@@ -949,7 +1011,7 @@ async function Projects() {
   }
   function draw() {
     const items = filtered(); const ord = canOrder();
-    $('#ordHint').textContent = ord ? 'Poradie zmeníš potiahnutím za úchyt alebo šípkami. Rovnaké poradie bude na webe.' : 'Poradie môžeš meniť, keď je zvolené „Všetky“ a vyhľadávanie je prázdne.';
+    $('#ordHint').textContent = ord ? 'Poradie zmeníš potiahnutím za úchyt ⠿ (alebo podrž riadok a potiahni). Rovnaké poradie bude na webe.' : 'Poradie môžeš meniť, keď je zvolené „Všetky“ a vyhľadávanie je prázdne.';
     if (!items.length) { list.innerHTML = `<div class="empty"><b>${projects.length ? 'Nič sa nenašlo' : 'Zatiaľ žiadne projekty'}</b>${projects.length ? 'Skús iný filter.' : 'Pridaj prvý projekt tlačidlom „Nový projekt“.'}</div>`; return; }
     list.innerHTML = items.map((p, i) => {
       const n = photos.filter(x => x.project_id === p.id).length; const cov = coverOf(p, photos);
@@ -960,7 +1022,6 @@ async function Projects() {
           <span class="meta"><span>${n} ${n === 1 ? 'fotka' : (n > 1 && n < 5) ? 'fotky' : 'fotiek'}</span>${p.ort ? `<span>${esc(p.ort)}</span>` : ''}${!p.title_de ? '<span style="color:var(--amber)">chýba DE názov</span>' : ''}</span></div>
         <div class="pacts">
           <label class="switch" title="${p.published ? 'Publikovaný' : 'Skrytý'}"><input type="checkbox" data-pub ${p.published ? 'checked' : ''} aria-label="Publikovať"><i></i><span class="hint">${p.published ? 'Na webe' : 'Skrytý'}</span></label>
-          ${ord ? `<span class="updown"><button class="btn ib" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Vyššie">${ic('up')}</button><button class="btn ib" data-mv="1" ${i === items.length - 1 ? 'disabled' : ''} aria-label="Nižšie">${ic('down')}</button></span>` : ''}
           <a class="btn ib" href="#/projekt/${p.id}" aria-label="Upraviť" title="Upraviť">${ic('edit')}</a>
           <button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button>
         </div></div>`;
@@ -973,10 +1034,9 @@ async function Projects() {
         if (r.error) { e.target.checked = !v; toast(r.error.message, 'err'); return; }
         p.published = v; lbl.textContent = v ? 'Na webe' : 'Skrytý'; log(v ? 'project.publish' : 'project.hide', pName(p)); toast(v ? 'Projekt je na webe' : 'Projekt je skrytý');
       });
-      $$('[data-mv]', row).forEach(b => b.addEventListener('click', () => { const ids = projects.map(x => x.id); const i = ids.indexOf(p.id); if (move(ids, i, +b.dataset.mv)) { saveOrder(ids).then(draw); } }));
       $('[data-del]', row).addEventListener('click', () => deleteProject(p, photos.filter(x => x.project_id === p.id), async () => { [projects, photos] = await Promise.all([getProjects(), getPhotos('all')]); draw(); }));
     });
-    if (ord && matchMedia('(pointer:fine)').matches) sortable(list, '.prow', (ids) => saveOrder(ids));
+    if (ord) sortable(list, '.prow', (ids) => saveOrder(ids).then(draw));
   }
   $$('#kseg button').forEach(b => b.addEventListener('click', () => { $$('#kseg button').forEach(x => x.classList.toggle('on', x === b)); kat = b.dataset.k; draw(); }));
   $('#q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
@@ -1026,7 +1086,7 @@ async function Editor(id) {
         </section>
         <section class="card">
           <div class="card-h"><h2>Fotografie</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="cropAll" hidden></button>${!isNew ? `<button class="btn sm" id="fromLib">${ic('link')}Pridať z knižnice</button>` : ''}</span></div>
-          ${dropZone()}<div class="pgrid" id="pg"></div><p class="hint" style="margin:12px 0 0">${isNew ? 'Fotky môžeš pridať hneď – projekt sa uloží automaticky.' : 'Hviezdička = titulná fotka. Poradie zmeníš potiahnutím alebo šípkami.'}</p>
+          ${dropZone()}<div class="pgrid" id="pg"></div><p class="hint" style="margin:12px 0 0">${isNew ? 'Fotky môžeš pridať hneď – projekt sa uloží automaticky.' : 'Hviezdička = titulná fotka. Poradie zmeníš tak, že fotku podržíš a potiahneš.'}</p>
         </section>
       </div>
       <div class="side-card">
@@ -1069,14 +1129,12 @@ async function Editor(id) {
         <img src="${esc(url(x.thumb_path))}" alt="" loading="lazy">
         ${x.id === p.cover_photo_id ? `<span class="tag">${ic('star')}TITULNÁ</span>` : `<span class="tag gray">${i + 1}</span>`}
         <div class="tools">
-          <span style="display:flex;gap:4px"><button class="btn ib" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Doľava">${ic('left')}</button><button class="btn ib" data-mv="1" ${i === photos.length - 1 ? 'disabled' : ''} aria-label="Doprava">${ic('right')}</button></span>
           <button class="btn ib ${x.id === p.cover_photo_id ? 'on' : ''}" data-cov aria-label="Nastaviť ako titulnú" title="Titulná">${ic('star')}</button>
         </div>
         ${isRatioOk(x.width, x.height) ? '' : '<span class="ratio">OREZAŤ</span>'}
         <div class="tools-top"><button class="btn ib" data-crop aria-label="Orezať" title="Orezať">${ic('crop')}</button><button class="btn ib" data-un aria-label="Odobrať z projektu" title="Odobrať z projektu">${ic('unlink')}</button><button class="btn ib danger" data-del aria-label="Zmazať" title="Zmazať">${ic('trash')}</button></div></div>`).join('');
     $$('.ph', pg).forEach(el => {
       const x = photos.find(y => y.id === el.dataset.id);
-      $$('[data-mv]', el).forEach(b => b.addEventListener('click', () => { const ids = photos.map(y => y.id); if (move(ids, ids.indexOf(x.id), +b.dataset.mv)) savePhotoOrder(ids).then(drawPhotos); }));
       $('[data-cov]', el).addEventListener('click', async () => {
         const r = await sb.from('projects').update({ cover_photo_id: x.id, updated_at: new Date().toISOString() }).eq('id', p.id);
         if (r.error) return toast(r.error.message, 'err'); p.cover_photo_id = x.id; drawPhotos(); drawCover(); toast('Titulná fotka nastavená'); log('project.update', pName(p) + ' – titulná fotka');
@@ -1097,7 +1155,7 @@ async function Editor(id) {
         catch (e) { toast(e.message, 'err'); }
       });
     });
-    if (matchMedia('(pointer:fine)').matches) sortable(pg, '.ph', (ids) => savePhotoOrder(ids));
+    sortable(pg, '.ph', (ids) => savePhotoOrder(ids).then(drawPhotos));
   }
   drawCover(); drawPhotos();
   $('#cropAll').addEventListener('click', async () => {
@@ -1213,7 +1271,6 @@ async function Photos(filterArg) {
       <span class="tag ${pr ? 'gray' : ''}" style="max-width:calc(100% - 50px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:22px">${pr ? esc(pName(pr)) : 'KNIŽNICA'}</span>
       <button class="open" aria-label="Zobraziť"></button>
       <span class="chk" role="checkbox" aria-checked="${sel.has(x.id)}" tabindex="0" aria-label="Vybrať">${ic('check')}</span>
-      ${ord ? `<div class="tools"><span style="display:flex;gap:4px"><button class="btn ib" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Doľava">${ic('left')}</button><button class="btn ib" data-mv="1" ${i === photos.length - 1 ? 'disabled' : ''} aria-label="Doprava">${ic('right')}</button></span></div>` : ''}
     </div>`; }).join('');
     $$('.ph', lg).forEach(el => {
       const x = photos.find(y => y.id === el.dataset.id);
@@ -1221,9 +1278,8 @@ async function Photos(filterArg) {
       $('.chk', el).addEventListener('click', toggle);
       $('.chk', el).addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
       $('.open', el).addEventListener('click', () => { if (sel.size) return toggle(); viewPhoto(x, projOf(x.project_id)); });
-      $$('[data-mv]', el).forEach(b => b.addEventListener('click', () => { const ids = photos.map(y => y.id); if (move(ids, ids.indexOf(x.id), +b.dataset.mv)) saveOrder(ids).then(draw); }));
     });
-    if (ord && matchMedia('(pointer:fine)').matches) sortable(lg, '.ph', (ids) => saveOrder(ids));
+    if (ord) sortable(lg, '.ph', (ids) => saveOrder(ids).then(draw));
     syncBulk();
   }
   $('#pf').addEventListener('change', (e) => { filter = e.target.value; history.replaceState(null, '', '#/fotky' + (filter !== 'all' ? '/' + filter : '')); lastHash = location.hash; upHint(); load(); });
