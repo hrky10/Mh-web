@@ -212,30 +212,30 @@ create policy "fotky_admin_delete" on storage.objects
 -- 9) PREDVOLENÉ TEXTY (aktuálny obsah webu). Existujúce sa neprepíšu.
 -- ---------------------------------------------------------------------
 insert into public.texts (key, grp, label, de, sk, single, multiline, sort) values
-  ('hero.eyebrow',      'hero', 'Malý nadpis nad titulkom', 'Mechanische Montage · DE & SK', 'Mechanická montáž · DE a SK', false, false, 10),
+  ('hero.eyebrow',      'hero', 'Malý nadpis nad titulkom', 'Montagedienstleister für den Maschinenbau', 'Montážne služby pre strojárstvo', false, false, 10),
   ('hero.h1',           'hero', 'Hlavný nadpis (biela časť)', 'Wir montieren Ihre Maschinen.', 'Montujeme vaše stroje.', false, false, 20),
-  ('hero.h1_accent',    'hero', 'Hlavný nadpis (modrá časť)', 'Präzise.', 'Presne.', false, false, 30),
-  ('hero.lead',         'hero', 'Popis pod nadpisom', 'CNC-Maschinen, Fördertechnik und Verpackungsmaschinen – Aufbau, Ausrichtung und Übergabe aus einer Hand. Termintreu.', 'CNC stroje, dopravníky a baliace stroje – montáž, vyrovnanie a odovzdanie od jedného montážnika. Načas.', false, true, 40),
-  ('hero.cta1',         'hero', 'Tlačidlo 1', 'Anfrage senden', 'Poslať dopyt', false, false, 50),
+  ('hero.h1_accent',    'hero', 'Hlavný nadpis (modrá časť)', 'Präzise. Zuverlässig. Termingerecht.', 'Presne. Spoľahlivo. Načas.', false, false, 30),
+  ('hero.lead',         'hero', 'Popis pod nadpisom', 'Montage, Reparatur und Wartung von CNC-Maschinen, Verpackungsanlagen und Fördertechnik – im Werk des Herstellers oder direkt beim Endkunden.', 'Montáž, opravy a údržba CNC strojov, baliacich liniek a dopravníkov – vo výrobe u výrobcu aj priamo u koncového zákazníka.', false, true, 40),
+  ('hero.cta1',         'hero', 'Tlačidlo 1', 'Montage anfragen', 'Nezáväzný dopyt', false, false, 50),
   ('hero.cta2',         'hero', 'Tlačidlo 2', 'Projekte ansehen', 'Pozrieť projekty', false, false, 60),
 
-  ('svc.title',         'svc', 'Nadpis sekcie', 'Was wir für Sie montieren', 'Čo pre vás montujeme', false, false, 10),
-  ('svc.lead',          'svc', 'Popis sekcie', 'Ein Ansprechpartner für den mechanischen Teil – vom Abladen bis zur Abnahme.', 'Jeden partner na mechanickú časť – od vyloženia po odovzdanie.', false, true, 30),
-  ('svc.1.title',       'svc', 'Služba 1 – názov', 'CNC-Maschinen', 'CNC stroje', false, false, 40),
-  ('svc.1.text',        'svc', 'Služba 1 – popis', 'Bearbeitungszentren, Dreh- und Fräsmaschinen.', 'Obrábacie centrá, sústruhy a frézky.', false, false, 41),
-  ('svc.2.title',       'svc', 'Služba 2 – názov', 'Fördertechnik', 'Dopravníky', false, false, 50),
-  ('svc.2.text',        'svc', 'Služba 2 – popis', 'Band-, Rollen- und Kettenförderer, Übergaben.', 'Pásové, valčekové a reťazové dopravníky.', false, false, 51),
-  ('svc.3.title',       'svc', 'Služba 3 – názov', 'Verpackungsmaschinen', 'Baliace stroje', false, false, 60),
-  ('svc.3.text',        'svc', 'Služba 3 – popis', 'Kartonierer, Palettierer, Wickler, Endverpackung.', 'Kartónovacie, paletizačné a ovíjacie stroje.', false, false, 61),
-  ('svc.5.title',       'svc', 'Služba 5 – názov', 'Maschinenverlagerung', 'Premiestnenie strojov', false, false, 80),
-  ('svc.5.text',        'svc', 'Služba 5 – popis', 'Demontage, Transportvorbereitung, Wiederaufbau.', 'Demontáž, príprava na prepravu, spätná montáž.', false, false, 81),
-  ('svc.6.title',       'svc', 'Služba 6 – názov', 'Service & Umbau', 'Servis a úpravy', false, false, 90),
-  ('svc.6.text',        'svc', 'Služba 6 – popis', 'Nacharbeiten, Teiletausch, kurzfristige Einsätze.', 'Dodatočné práce, výmena dielov, rýchle výjazdy.', false, false, 91),
+  ('svc.title',         'svc', 'Nadpis sekcie', 'Montage, Reparatur und Wartung', 'Montáž, opravy a údržba', false, false, 10),
+  ('svc.lead',          'svc', 'Popis sekcie', 'Wir übernehmen den mechanischen Teil Ihres Projekts – vom Aufbau nach Zeichnung und Stückliste über das Ausrichten bis zur Wartung im laufenden Betrieb.', 'Postaráme sa o mechanickú časť vášho projektu – od montáže podľa výkresov a kusovníkov cez ustavenie až po údržbu počas prevádzky.', false, true, 30),
+  ('svc.1.title',       'svc', 'Služba 1 – názov', 'CNC-Bearbeitungsmaschinen', 'CNC obrábacie stroje', false, false, 40),
+  ('svc.1.text',        'svc', 'Služba 1 – popis', 'Mechanischer Aufbau und Ausrichtung von Fräsmaschinen sowie Ein- und Mehrspindel-Bearbeitungszentren.', 'Mechanická montáž a ustavenie frézovačiek aj jedno- a viacvretenových obrábacích centier.', false, false, 41),
+  ('svc.2.title',       'svc', 'Služba 2 – názov', 'Fördertechnik', 'Dopravníková technika', false, false, 50),
+  ('svc.2.text',        'svc', 'Služba 2 – popis', 'Montage von Band-, Rollen- und Kettenförderern sowie Palettenfördertechnik – einzeln oder als Teil kompletter Anlagen.', 'Montáž pásových, valčekových a reťazových dopravníkov aj paletovej techniky – samostatne aj ako súčasť liniek.', false, false, 51),
+  ('svc.3.title',       'svc', 'Služba 3 – názov', 'Verpackungsanlagen', 'Baliace linky', false, false, 60),
+  ('svc.3.text',        'svc', 'Služba 3 – popis', 'Mechanischer Aufbau von Stretch- und Schrumpfanlagen, Drehteller- und Dreharmwicklern sowie Haubenüberziehern.', 'Mechanická montáž ovíjacích a zmršťovacích liniek, ovíjačiek s otočným stolom aj ramenom a navliekačov fóliových kapúc.', false, false, 61),
+  ('svc.5.title',       'svc', 'Služba 5 – názov', 'Montage beim Kunden', 'Montáž u zákazníka', false, false, 80),
+  ('svc.5.text',        'svc', 'Služba 5 – popis', 'Aufstellung, Ausrichtung und Endmontage direkt beim Endkunden – auch bei der Verlagerung bestehender Maschinen.', 'Osadenie, ustavenie a finálna montáž priamo u koncového zákazníka – aj pri premiestnení existujúcich strojov.', false, false, 81),
+  ('svc.6.title',       'svc', 'Služba 6 – názov', 'Reparatur & Wartung', 'Opravy a údržba', false, false, 90),
+  ('svc.6.text',        'svc', 'Služba 6 – popis', 'Instandsetzung, Austausch von Verschleißteilen, Wartung und mechanische Umbauten – auch kurzfristig.', 'Opravy, výmena opotrebovaných dielov, údržba a mechanické úpravy strojov – aj v krátkom termíne.', false, false, 91),
 
-  ('proj.title',        'proj', 'Nadpis sekcie', 'Einblicke in unsere Montagen', 'Pohľad do našich montáží', false, false, 10),
+  ('proj.title',        'proj', 'Nadpis sekcie', 'Aus unseren Montageeinsätzen', 'Z našich montáží', false, false, 10),
 
   ('contact.title',     'contact', 'Nadpis sekcie', 'Sprechen wir über Ihr Projekt', 'Porozprávajme sa o vašom projekte', false, false, 10),
-  ('contact.lead',      'contact', 'Popis', 'Maschine, Standort und Zeitraum genügen – Sie erhalten ein Angebot, abgerechnet pro Kalenderwoche.', 'Stačí stroj, miesto a termín – dostanete ponuku, fakturované po kalendárnych týždňoch.', false, true, 30),
+  ('contact.lead',      'contact', 'Popis', 'Nennen Sie uns kurz Maschine, Einsatzort und gewünschten Zeitraum – wir melden uns zeitnah mit einer Einschätzung und einem Angebot.', 'Stručne nám opíšte stroj, miesto a požadovaný termín – čoskoro sa vám ozveme s posúdením a ponukou.', false, true, 30),
   ('contact.btn',       'contact', 'Tlačidlo formulára', 'Anfrage senden', 'Odoslať dopyt', false, false, 40),
 
   ('data.phone',        'data', 'Telefón (napr. +421 900 123 456)', '+421 [TELEFÓN]', '+421 [TELEFÓN]', true, false, 10),
@@ -309,12 +309,12 @@ returns void language sql security invoker set search_path = public as $$
 $$;
 grant execute on function public.reorder_jobs(uuid[]) to authenticated;
 insert into public.texts (key, grp, label, de, sk, single, multiline, sort) values
-  ('jobs.title',    'jobs', 'Nadpis sekcie', 'Verstärke unser Montageteam', 'Posilni náš montážny tím', false, false, 10),
-  ('jobs.lead',     'jobs', 'Popis sekcie', 'Sie montieren gerne präzise und sauber? Dann passen Sie zu uns.', 'Montujete radi presne a čisto? Potom patríte k nám.', false, true, 30),
-  ('jobs.btn',      'jobs', 'Tlačidlo pri ponuke', 'Stelle ansehen', 'Zobraziť ponuku', false, false, 40),
-  ('jobs.apply',    'jobs', 'Tlačidlo „Prihlásiť sa“', 'Jetzt bewerben', 'Mám záujem', false, false, 50),
-  ('jobs.empty',    'jobs', 'Keď nie je žiadna ponuka – nadpis', 'Aktuell keine offenen Stellen.', 'Momentálne nemáme otvorené pozície.', false, false, 60),
-  ('jobs.empty_text','jobs', 'Keď nie je žiadna ponuka – text', 'Sie möchten trotzdem bei uns arbeiten? Senden Sie uns eine Initiativbewerbung.', 'Chcete u nás aj tak pracovať? Pošlite nám nezáväzný záujem.', false, true, 70)
+  ('jobs.title',    'jobs', 'Nadpis sekcie', 'Montagepartner gesucht', 'Hľadáme montážnych partnerov', false, false, 10),
+  ('jobs.lead',     'jobs', 'Popis sekcie', 'Für Montageeinsätze in Deutschland suchen wir zuverlässige Monteure und Mechaniker auf Gewerbebasis. Sie bringen Erfahrung in der Maschinenmontage mit – wir bieten eine projektbezogene Zusammenarbeit mit Perspektive.', 'Na montáže v Nemecku hľadáme spoľahlivých montážnikov a mechanikov so živnosťou. Vy prinášate skúsenosti s montážou strojov – my spoluprácu na projektoch s perspektívou do budúcna.', false, true, 30),
+  ('jobs.btn',      'jobs', 'Tlačidlo pri ponuke', 'Details ansehen', 'Zobraziť detail', false, false, 40),
+  ('jobs.apply',    'jobs', 'Tlačidlo „Prihlásiť sa“', 'Interesse melden', 'Mám záujem', false, false, 50),
+  ('jobs.empty',    'jobs', 'Keď nie je žiadna ponuka – nadpis', 'Aktuell keine offenen Montageeinsätze.', 'Momentálne nemáme otvorené montáže.', false, false, 60),
+  ('jobs.empty_text','jobs', 'Keď nie je žiadna ponuka – text', 'Sie arbeiten selbstständig in der Maschinenmontage? Melden Sie sich gerne unverbindlich bei uns.', 'Pracujete ako živnostník v montáži strojov? Ozvite sa nám nezáväzne.', false, true, 70)
 on conflict (key) do nothing;
 
 
@@ -323,12 +323,12 @@ on conflict (key) do nothing;
 -- ---------------------------------------------------------------------
 alter table public.jobs add column if not exists place_sk text not null default '';
 insert into public.texts (key, grp, label, de, sk, single, multiline, sort) values
-  ('proj.lead',    'proj',    'Popis', 'Einblicke in unsere Montagen und Installationen direkt vor Ort.', 'Ukážky našich montáží a inštalácií priamo u zákazníkov.', false, true, 30),
+  ('proj.lead',    'proj',    'Popis', 'Ausgewählte Montagen und Installationen – dokumentiert direkt vor Ort.', 'Vybrané montáže a inštalácie – zdokumentované priamo na mieste.', false, true, 30),
   ('proj.more',    'proj',    'Tlačidlo „všetky projekty“', 'Alle Projekte ansehen', 'Zobraziť všetky projekty', false, false, 40),
   ('proj.empty',   'proj',    'Text, keď nie sú projekty', 'Weitere Projekte folgen in Kürze.', 'Ďalšie projekty pripravujeme.', false, false, 50),
   ('contact.note', 'contact', 'Poznámka pod formulárom', 'Ihre Angaben verwenden wir ausschließlich zur Bearbeitung Ihrer Anfrage.', 'Vaše údaje použijeme výlučne na spracovanie dopytu.', false, false, 50),
-  ('seo.title',    'seo',     'Názov stránky (Google, záložka)', 'MH – Maschinenmontage, CNC & Verpackungsanlagen', 'MH – Montáž strojov, CNC a baliacich liniek', false, false, 10),
-  ('seo.desc',     'seo',     'Popis pre Google', 'Montage von CNC-Maschinen, Fördertechnik und Verpackungsanlagen. Mechanischer Aufbau, Ausrichtung und Installation in Deutschland und Europa.', 'Profesionálna mechanická montáž CNC strojov, dopravníkov a baliacich zariadení. Montáž, ustavenie a inštalácia strojov na Slovensku, v Nemecku a zahraničí.', false, true, 20)
+  ('seo.title',    'seo',     'Názov stránky (Google, záložka)', 'MH Montage – Maschinenmontage, Reparatur & Wartung', 'MH Montage – montáž, opravy a údržba strojov', false, false, 10),
+  ('seo.desc',     'seo',     'Popis pre Google', 'Mechanische Montage, Reparatur und Wartung von CNC-Bearbeitungsmaschinen, Verpackungsanlagen und Fördertechnik – im Werk oder direkt beim Endkunden.', 'Mechanická montáž, opravy a údržba CNC obrábacích strojov, baliacich liniek a dopravníkov – vo výrobe aj priamo u koncového zákazníka.', false, true, 20)
 on conflict (key) do nothing;
 
 -- =====================================================================
