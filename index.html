@@ -192,7 +192,7 @@ html[data-lang="sk"] .lang::before{transform:translateX(100%)}
 .proj .gridbg{-webkit-mask-image:radial-gradient(ellipse at 20% 0%,#000 5%,transparent 60%);mask-image:radial-gradient(ellipse at 20% 0%,#000 5%,transparent 60%)}
 .gallery{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:clamp(170px,17vw,250px);grid-auto-flow:dense;gap:clamp(10px,1vw,14px)}
 .tile{position:relative;grid-column:span 4;border:0;padding:0;border-radius:var(--r-lg);overflow:hidden;background:#222;cursor:zoom-in;color:#fff;text-align:left;isolation:isolate;opacity:0;transform:translateY(18px) scale(.98);animation:tileIn .7s var(--ease) forwards}
-.tile.big{grid-column:span 7;grid-row:span 2}.tile.wide{grid-column:span 5}.tile.half{grid-column:span 6}
+.tile.big{grid-column:span 7;grid-row:span 2}.tile.wide{grid-column:span 5}.tile.half{grid-column:span 6}.tile.full{grid-column:1/-1}.tile.hero{grid-column:1/-1;grid-row:span 2}
 @keyframes tileIn{to{opacity:1;transform:none}}
 .gallery.out .tile{animation:tileOut .22s ease forwards}
 @keyframes tileOut{to{opacity:0;transform:scale(.97)}}
@@ -215,8 +215,8 @@ html[data-lang="sk"] .lang::before{transform:translateX(100%)}
 .tile:hover .zoom{transform:none;opacity:1}
 .empty{grid-column:1/-1;padding:clamp(24px,3vw,40px);border-radius:var(--r-lg);border:1px dashed var(--line-2);text-align:center;color:var(--s4)}
 .more{display:flex;justify-content:center;margin-top:clamp(22px,2.6vw,36px)}
-@media (max-width:1000px){.gallery{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(150px,26vw,220px)}.tile,.tile.wide,.tile.half{grid-column:span 3}.tile.big{grid-column:span 6;grid-row:span 2}.tile:not(.big):last-child:nth-child(even){grid-column:span 6}}
-@media (max-width:600px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(118px,36vw,170px);gap:8px}.tile,.tile.wide,.tile.half{grid-column:span 1;grid-row:span 1}.tile.big{grid-column:span 2;grid-row:span 2}.tile.big:not(:first-child){grid-column:span 1;grid-row:span 1}.tile:not(.big):last-child:nth-child(even){grid-column:span 2}.tile.big:not(:first-child) .cap b{font-size:14px}.cap{padding:12px}.cap small{font-size:10px}.cap b{font-size:14px}.tile.big .cap b{font-size:20px}.cap .zoom{display:none}.tile{border-radius:var(--r)}}
+@media (max-width:1000px){.gallery{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(150px,26vw,220px)}.tile,.tile.big,.tile.wide,.tile.half,.tile.full{grid-column:span 3;grid-row:span 1}.tile.t-big{grid-column:1/-1;grid-row:span 2}.tile.t-full{grid-column:1/-1}.tile.hero{grid-column:1/-1;grid-row:span 2}}
+@media (max-width:600px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(118px,36vw,170px);gap:8px}.tile,.tile.big,.tile.wide,.tile.half,.tile.full{grid-column:span 1;grid-row:span 1}.tile.t-big,.tile.hero{grid-column:1/-1;grid-row:span 2}.tile.t-full{grid-column:1/-1}.cap{padding:12px}.cap small{font-size:10px}.cap b{font-size:14px}.tile.big .cap b{font-size:20px}.cap .zoom{display:none}.tile{border-radius:var(--r)}}
 
 .tile.skel{cursor:default;opacity:1;animation:none;background:linear-gradient(100deg,#1E1E1E 30%,#2A2C2E 50%,#1E1E1E 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 .tile.skel::after{display:none}
@@ -1147,7 +1147,19 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   /* ---------- galéria ---------- */
   var gal = document.getElementById('gallery'), more = document.getElementById('more');
   var shown = NA_STRANKU, list = [], seq = [];
-  var PATTERN = ['big', 'wide', 'wide', '', '', '', 'half', 'half'];
+  /* rozloženie dlaždíc: žiadne prázdne miesta pri akomkoľvek počte projektov
+     PC (12 stĺpcov): veľká + 2 široké, potom po troch; zvyšok 1 = cez celú šírku, zvyšok 2 = polovice
+     tablet/mobil (2 stĺpce): veľká, potom po dvoch; posledná osamotená = cez celú šírku */
+  function tileSizes(n){
+    if(n === 1) return ['hero'];
+    if(n === 2) return ['half', 'half'];
+    var d = ['big t-big', 'wide', 'wide'], rest = n - 3, i;
+    for(i = 0; i < rest; i++) d.push('');
+    var rem = rest % 3;
+    if(rem === 1) d[n - 1] = 'full'; else if(rem === 2){ d[n - 1] = 'half'; d[n - 2] = 'half'; }
+    if((n - 1) % 2 === 1) d[n - 1] += ' t-full';
+    return d;
+  }
 
   function placeholder(){
     var d = document.createElement('div'); d.className = 'ph';
@@ -1158,7 +1170,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   function build(){
     gal.innerHTML = '';
     if(loading){
-      for(var k = 0; k < 3; k++){ var sk = document.createElement('div'); sk.className = 'tile skel' + (k === 0 ? ' big' : ' wide'); sk.setAttribute('aria-hidden', 'true'); gal.appendChild(sk); }
+      for(var k = 0; k < 3; k++){ var sk = document.createElement('div'); sk.className = 'tile skel' + (k === 0 ? ' big t-big' : ' wide'); sk.setAttribute('aria-hidden', 'true'); gal.appendChild(sk); }
       more.hidden = true; return;
     }
     list = DATA.slice();
@@ -1167,9 +1179,10 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
       else seq.push({ p: p, ph: null, pi: pi, j: 0 });
     });
     if(!list.length){ var e = document.createElement('div'); e.className = 'empty'; e.textContent = tx2('proj.empty') || T[lang].empty; gal.appendChild(e); }
+    var sizes = tileSizes(Math.min(shown, list.length));
     list.slice(0, shown).forEach(function(p, i){
       var b = document.createElement('button'); b.type = 'button';
-      var size = list.length < 3 ? 'half' : PATTERN[i % PATTERN.length];
+      var size = (sizes[i] || '').trim();
       b.className = 'tile' + (size ? ' ' + size : '');
       b.style.animationDelay = reduce ? '0s' : (Math.min(i, 8) * 0.06) + 's';
       b.setAttribute('aria-label', title(p) + (p.ort ? ', ' + p.ort : ''));
