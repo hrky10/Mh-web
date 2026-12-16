@@ -262,29 +262,73 @@ html[data-lang="sk"] .lang::before{transform:translateX(100%)}
   .jobs.single .job-b .go{margin-top:6px;padding-top:0}
 }
 @media (max-width:620px){.jobs{grid-template-columns:1fr;gap:12px}.job{flex-direction:row;align-items:stretch}.job-img{aspect-ratio:auto;flex:0 0 26%;min-height:104px}.job-img img.no{width:44px}.job-b{gap:6px;padding:14px 14px 14px 16px}.job-b h3{font-size:clamp(14px,4vw,17px);letter-spacing:-.01em}.job-b{justify-content:center}.job-b .go{margin-top:4px;padding-top:0;font-size:13px}}
-dialog.jobd{border:0;padding:0;background:transparent;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 32px);color:var(--black)}
-dialog.jobd::backdrop{background:rgba(10,10,10,.75);backdrop-filter:blur(4px)}
-dialog.jobd[open]{animation:lbIn .35s var(--ease)}
-.jobd-box{position:relative;max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;background:#fff}
-.jobd-x{position:absolute;right:14px;top:14px;z-index:2;background:rgba(20,20,20,.6)!important;border-color:rgba(255,255,255,.3)!important;color:#fff}
-.jobd-img{aspect-ratio:16/8;background:radial-gradient(120% 90% at 100% 0%,#2E3236,#1C1C1C 70%)}
+/* ---- detail ponuky / právne texty: karta na PC, spodný panel na mobile ---- */
+dialog.jobd{border:0;padding:0;margin:auto;background:transparent;width:min(760px,calc(100vw - 32px));max-width:none;max-height:none;color:var(--black);overflow:visible}
+dialog.jobd::backdrop{background:rgba(10,10,10,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+dialog.jobd[open]{animation:jobIn .42s cubic-bezier(.2,.8,.2,1)}
+dialog.jobd[open]::backdrop{animation:lbIn .3s ease}
+dialog.jobd.closing{animation:jobOut .24s ease forwards}
+dialog.jobd.closing::backdrop{animation:fadeOut .24s ease forwards}
+@keyframes jobIn{from{opacity:0;transform:translateY(24px) scale(.98)}}
+@keyframes jobOut{to{opacity:0;transform:translateY(24px) scale(.98)}}
+@keyframes fadeOut{to{opacity:0}}
+.jobd-box{position:relative;display:flex;flex-direction:column;max-height:calc(100dvh - 48px);border-radius:26px;background:#fff;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.jobd-grab{display:none}
+.jobd-head{position:relative;z-index:3;display:flex;align-items:center;gap:10px;min-height:64px;padding:12px 14px 12px clamp(20px,4vw,36px);background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .25s}
+.jobd-box.scrolled .jobd-head{border-bottom-color:#ECEEF0}
+.jobd-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;transition:opacity .2s,transform .25s}
+.jobd-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:#EEF7FC;color:#14739E;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.jobd-chip svg{width:14px;height:14px;flex:0 0 auto}
+.jobd-chip.gray{background:#F2F3F4;color:#4A4D50}
+.jobd-mini{position:absolute;left:clamp(20px,4vw,36px);right:64px;top:50%;font-family:var(--head);font-weight:700;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(calc(-50% + 8px));transition:opacity .2s,transform .25s;pointer-events:none}
+.jobd-box.scrolled .jobd-mini{opacity:1;transform:translateY(-50%)}
+.jobd-box.scrolled .jobd-chips{opacity:0;transform:translateY(-6px)}
+.jobd-x{margin-left:auto;flex:0 0 auto;width:40px!important;height:40px!important;min-height:40px!important;background:#F2F3F4!important;border-color:#E6E8EA!important;color:#1C1C1C!important}
+.jobd-x:hover{background:#E8EAEC!important}
+.jobd-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.jobd-img{aspect-ratio:16/7;margin:0 clamp(14px,3vw,28px);border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,#2E3236,#1C1C1C 70%)}
 .jobd-img img{width:100%;height:100%;object-fit:cover}
 .jobd-img:empty{display:none}
-.legal .jobd-x{background:#F1F2F3!important;border-color:#E3E5E7!important;color:#1C1C1C}
-.legal .jobd-text{font-size:15px}
-.legal-empty{padding:16px 18px;border-radius:14px;background:#F4F5F6;color:var(--s7)}
-.jobd-body{display:flex;flex-direction:column;gap:14px;padding:clamp(22px,4vw,36px)}
-.jobd-body h3{font-size:clamp(23px,2.4vw + 12px,34px);line-height:1.1;padding-right:44px}
+.jobd-body{display:flex;flex-direction:column;gap:16px;padding:6px clamp(20px,4vw,36px) clamp(22px,4vw,32px)}
+.jobd-img:not(:empty)+.jobd-body{padding-top:20px}
+.jobd-body h3{font-size:clamp(26px,2.4vw + 14px,36px);line-height:1.08;letter-spacing:-.01em;margin:0}
 .jobd-meta{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--blue-t);text-transform:uppercase}
-.jobd-text{font-size:clamp(15px,.3vw + 14px,16px);line-height:1.62;color:#3A3A3A}
+.jobd-text{font-size:clamp(15px,.3vw + 14px,16px);line-height:1.6;color:#3D4043}
 .jobd-text p{margin:0 0 10px}
+.jobd-text .jlead{font-size:clamp(16.5px,.4vw + 15px,18px);line-height:1.5;color:#2A2C2E;margin:0 0 4px}
+.jobd-text .jsec{margin-top:12px;padding:18px 18px 16px;border-radius:18px;background:#F6F7F8;border:1px solid #EEF0F2}
+.jobd-text .jsec h4{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0;border:0;font-family:var(--head);font-size:clamp(18px,.5vw + 16px,21px);font-weight:700;line-height:1.2;color:var(--black)}
+.jobd-text .jsec h4 .n{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--blue);color:#0E1A20;font-family:var(--mono);font-size:12px;font-weight:600;flex:0 0 auto}
 .jobd-text h4{font-family:var(--head);font-size:clamp(19px,.6vw + 16px,23px);font-weight:700;line-height:1.2;color:var(--black);margin:22px 0 10px;padding-top:16px;border-top:1px solid #E6E8EA}
 .jobd-text h4:first-child{margin-top:4px;padding-top:0;border-top:0}
-.jobd-text ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:9px}
-.jobd-text li{position:relative;padding-left:24px}
-.jobd-text li::before{content:'';position:absolute;left:4px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--blue)}
+.jobd-text ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:10px}
+.jobd-text .jsec ul{margin:0}
+.jobd-text li{position:relative;padding-left:30px}
+.jobd-text li::before{content:'';position:absolute;left:0;top:.18em;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%2329ABE2' fill-opacity='.14'/%3E%3Cpath d='M6 10.4l2.6 2.6L14 7.6' fill='none' stroke='%231A8FC2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.legal .jobd-text li{padding-left:22px}
+.legal .jobd-text li::before{left:4px;top:.62em;width:7px;height:7px;border-radius:2px;background:var(--blue)}
 .jobd-text strong{color:var(--black);font-weight:700}
-.jobd-body .btn{align-self:flex-start;margin-top:8px}
+.legal .jobd-text{font-size:15px}
+.legal-empty{padding:16px 18px;border-radius:14px;background:#F4F5F6;color:var(--s7)}
+.jobd-foot{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:12px clamp(14px,3vw,28px) calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #ECEEF0}
+.jobd-foot .btn-p{flex:1 1 auto;justify-content:center;min-height:52px}
+.jobd-share{flex:0 0 auto;width:52px!important;height:52px!important;min-height:52px!important;border-radius:16px!important;background:#F2F3F4!important;border:1px solid #E6E8EA!important;color:#1C1C1C!important}
+.jobd-share svg{width:20px;height:20px}
+@media (min-width:701px){.jobd-foot .btn-p{flex:0 1 auto;margin-left:auto;padding-inline:28px}}
+@media (max-width:700px){
+  dialog.jobd{width:100%;margin:auto 0 0;max-width:100%}
+  dialog.jobd[open]{animation:sheetIn .42s cubic-bezier(.2,.85,.25,1)}
+  dialog.jobd.closing{animation:sheetOut .26s cubic-bezier(.4,0,1,1) forwards}
+  @keyframes sheetIn{from{transform:translateY(100%)}}
+  @keyframes sheetOut{to{transform:translateY(100%)}}
+  .jobd-box{max-height:calc(100dvh - 28px);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+  .jobd-grab{display:block;position:absolute;left:0;right:0;top:0;height:22px;z-index:4;touch-action:none}
+  .jobd-grab::before{content:'';position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#D5D8DB}
+  .jobd-head{padding-top:20px;min-height:70px;touch-action:none}
+  .jobd-mini{top:calc(50% + 5px)}
+  .jobd-text .jsec{padding:16px 14px 14px;border-radius:16px}
+  .jobd-body h3{font-size:clamp(25px,7vw,30px)}
+}
 /* lightbox */
 dialog.lb{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(10,10,10,.97);color:#fff;overflow:hidden}
 dialog.lb::backdrop{background:rgba(0,0,0,.85)}
@@ -730,23 +774,38 @@ form#form:hover::after{opacity:1}
 
 <dialog class="jobd legal" id="legalDlg" aria-labelledby="legalT">
   <div class="jobd-box">
-    <button class="ibtn jobd-x" type="button" id="legalX" data-a-de="Schließen" data-a-sk="Zavrieť" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="jobd-body">
-      <small class="jobd-meta"><span lang="de">Rechtliches</span><span lang="sk">Právne informácie</span></small>
-      <h3 id="legalT"></h3>
-      <div class="jobd-text" id="legalTx"></div>
+    <div class="jobd-grab" aria-hidden="true"></div>
+    <div class="jobd-head">
+      <div class="jobd-chips"><span class="jobd-chip gray"><span lang="de">Rechtliches</span><span lang="sk">Právne informácie</span></span></div>
+      <span class="jobd-mini" id="legalMini" aria-hidden="true"></span>
+      <button class="ibtn jobd-x" type="button" id="legalX" data-a-de="Schließen" data-a-sk="Zavrieť" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="jobd-scroll">
+      <div class="jobd-body">
+        <h3 id="legalT"></h3>
+        <div class="jobd-text" id="legalTx"></div>
+      </div>
     </div>
   </div>
 </dialog>
 
 <dialog class="jobd" id="jobd" aria-labelledby="jobdT">
   <div class="jobd-box">
-    <button class="ibtn jobd-x" type="button" id="jobdX" data-a-de="Schließen" data-a-sk="Zavrieť" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="jobd-img" id="jobdImg"></div>
-    <div class="jobd-body">
-      <small class="jobd-meta" id="jobdM"></small>
-      <h3 id="jobdT"></h3>
-      <div class="jobd-text" id="jobdTx"></div>
+    <div class="jobd-grab" aria-hidden="true"></div>
+    <div class="jobd-head">
+      <div class="jobd-chips" id="jobdM"></div>
+      <span class="jobd-mini" id="jobdMini" aria-hidden="true"></span>
+      <button class="ibtn jobd-x" type="button" id="jobdX" data-a-de="Schließen" data-a-sk="Zavrieť" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="jobd-scroll">
+      <div class="jobd-img" id="jobdImg"></div>
+      <div class="jobd-body">
+        <h3 id="jobdT"></h3>
+        <div class="jobd-text" id="jobdTx"></div>
+      </div>
+    </div>
+    <div class="jobd-foot">
+      <button class="ibtn jobd-share" type="button" id="jobdShare" data-a-de="Teilen" data-a-sk="Zdieľať" aria-label="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
       <a class="btn btn-p" href="#kontakt" id="jobdApply"><span lang="de" data-t="jobs.apply">Jetzt bewerben</span><span lang="sk" data-t="jobs.apply">Mám záujem</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </div>
@@ -1002,18 +1061,72 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
     curJob = j;
     var im = document.getElementById('jobdImg'); im.innerHTML = '';
     if(j.photo_path){ var i = new Image(); i.alt = ''; i.src = pubUrl(j.photo_path); im.appendChild(i); }
-    document.getElementById('jobdM').textContent = jobMeta(j);
-    document.getElementById('jobdT').textContent = noBreak(jt(j, 'title'));
-    fmtJob(jt(j, 'text'), document.getElementById('jobdTx'));
-    if(jobd.showModal) jobd.showModal(); else jobd.setAttribute('open', '');
+    var chips = document.getElementById('jobdM'); chips.innerHTML = '';
+    var place = (lang === 'sk' && j.place_sk) || j.place, kind = jt(j, 'kind');
+    [[place, ICO_PIN, ''], [kind, ICO_CASE, 'gray']].forEach(function(c){ if(!c[0]) return; var e = document.createElement('span'); e.className = 'jobd-chip ' + c[2]; e.innerHTML = c[1]; e.appendChild(document.createTextNode(c[0])); chips.appendChild(e); });
+    var title = noBreak(jt(j, 'title'));
+    document.getElementById('jobdT').textContent = title; document.getElementById('jobdMini').textContent = title;
+    var tx = document.getElementById('jobdTx'); fmtJob(jt(j, 'text'), tx); sectionize(tx);
+    if(!jobd.open){ if(jobd.showModal) jobd.showModal(); else jobd.setAttribute('open', ''); jobd.querySelector('.jobd-scroll').scrollTop = 0; jobd.querySelector('.jobd-box').classList.remove('scrolled'); }
     body.style.overflow = 'hidden';
   }
-  jobd.addEventListener('close', function(){ body.style.overflow = ''; });
-  jobd.addEventListener('click', function(e){ if(e.target === jobd) jobd.close(); });
-  document.getElementById('jobdX').addEventListener('click', function(){ jobd.close(); });
-  document.getElementById('jobdApply').addEventListener('click', function(){
-    jobd.close();
-    if(curJob) applyFor(jt(curJob, 'title'), true);
+  var ICO_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  var ICO_CASE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>';
+  /* text ponuky: úvod zvýrazniť, každú časť (nadpis + odrážky) dať do vlastnej karty */
+  function sectionize(root){
+    var kids = Array.prototype.slice.call(root.children), sec = null, n = 0;
+    kids.forEach(function(el){
+      if(el.tagName === 'H4'){
+        sec = document.createElement('div'); sec.className = 'jsec'; root.insertBefore(sec, el); sec.appendChild(el);
+        var b = document.createElement('span'); b.className = 'n'; b.textContent = String(++n).padStart(2, '0'); el.insertBefore(b, el.firstChild); return;
+      }
+      if(sec) sec.appendChild(el); else if(el.tagName === 'P') el.classList.add('jlead');
+    });
+  }
+  /* spoločné správanie panelov (ponuka, Impressum): plynulé zatvorenie, potiahnutie nadol, kompaktná hlavička */
+  function sheet(dlg, onClose){
+    var box = dlg.querySelector('.jobd-box'), sc = dlg.querySelector('.jobd-scroll'), closing = false;
+    function close(){
+      if(!dlg.open || closing) return; closing = true;
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      dlg.classList.add('closing');
+      setTimeout(function(){ dlg.classList.remove('closing'); box.style.transform = ''; box.style.transition = ''; if(dlg.close) dlg.close(); else dlg.removeAttribute('open'); closing = false; }, reduce ? 0 : 250);
+    }
+    dlg.addEventListener('cancel', function(e){ e.preventDefault(); close(); });
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.addEventListener('close', function(){ body.style.overflow = ''; if(onClose) onClose(); });
+    sc.addEventListener('scroll', function(){ box.classList.toggle('scrolled', sc.scrollTop > 70); }, { passive: true });
+    // potiahnutie nadol (mobil): za úchyt/hlavičku, alebo za obsah, keď je odscrollovaný úplne hore
+    var y0 = null, dy = 0, fromTop = false, t0 = 0;
+    box.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1 || !matchMedia('(max-width:700px)').matches) return;
+      var inHead = !!e.target.closest('.jobd-head,.jobd-grab'), inScroll = !!e.target.closest('.jobd-scroll');
+      if(e.target.closest('button,a') && !inHead) return;
+      if(!inHead && !(inScroll && sc.scrollTop <= 0)) return;
+      y0 = e.touches[0].clientY; dy = 0; fromTop = !inHead; t0 = Date.now();
+    }, { passive: true });
+    box.addEventListener('touchmove', function(e){
+      if(y0 === null) return; dy = e.touches[0].clientY - y0;
+      if(fromTop && (dy < 0 || sc.scrollTop > 0)){ y0 = null; box.style.transform = ''; return; }
+      if(dy > 0){ if(e.cancelable) e.preventDefault(); box.style.transition = 'none'; box.style.transform = 'translateY(' + (dy < 0 ? 0 : dy) + 'px)'; }
+    }, { passive: false });
+    box.addEventListener('touchend', function(){
+      if(y0 === null) return; y0 = null; var fast = dy > 60 && Date.now() - t0 < 260;
+      if(dy > 120 || fast){ haptic('select'); box.style.transition = 'transform .24s cubic-bezier(.4,0,1,1)'; box.style.transform = 'translateY(100%)'; setTimeout(function(){ if(dlg.close) dlg.close(); box.style.transform = ''; box.style.transition = ''; }, 230); }
+      else { box.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; box.style.transform = ''; }
+    });
+    return close;
+  }
+  var closeJob = sheet(jobd);
+  document.getElementById('jobdX').addEventListener('click', closeJob);
+  document.getElementById('jobdApply').addEventListener('click', function(e){
+    e.preventDefault(); var t = curJob ? jt(curJob, 'title') : '';
+    closeJob(); setTimeout(function(){ applyFor(t, true); }, 260);
+  });
+  document.getElementById('jobdShare').addEventListener('click', function(){
+    var u = location.origin + location.pathname + '#kariera', t = curJob ? jt(curJob, 'title') + ' – MH' : 'MH';
+    if(navigator.share){ navigator.share({ title: t, url: u }).catch(function(){}); return; }
+    try{ navigator.clipboard.writeText(u).then(function(){ showToast(lang === 'sk' ? 'Odkaz skopírovaný' : 'Link kopiert', u); }); }catch(e){}
   });
   function applyFor(title, viaLink){
     var sel = document.getElementById('f4'); sel.value = 'Bewerbung / Záujem o prácu'; if(xs) xsRender();
@@ -1487,7 +1600,7 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
     if(!legalCur) return; var L = LEGAL[legalCur], t = TEXTS && TEXTS[L.key];
     var v = t ? String((lang === 'sk' ? (t.sk || t.de) : (t.de || t.sk)) || '').trim() : '';
     if(v.indexOf('‹') > -1) v = '';   // nedokončený návrh (‹doplň: …›) sa na webe nezobrazí
-    document.getElementById('legalT').textContent = L[lang];
+    document.getElementById('legalT').textContent = L[lang]; document.getElementById('legalMini').textContent = L[lang];
     var box = document.getElementById('legalTx');
     if(v) fmtJob(v, box);
     else { box.innerHTML = ''; var e = document.createElement('p'); e.className = 'legal-empty'; e.textContent = lang === 'sk' ? 'Text sa pripravuje.' : 'Inhalt folgt in Kürze.'; box.appendChild(e); }
@@ -1495,11 +1608,10 @@ var NA_STRANKU = 9;               // koľko projektov ukázať pred tlačidlom �
   function openLegal(which){
     legalCur = which; fillLegal(); body.style.overflow = 'hidden';
     if(legalDlg.showModal){ if(!legalDlg.open) legalDlg.showModal(); } else legalDlg.setAttribute('open', '');
-    legalDlg.querySelector('.jobd-box').scrollTop = 0;
+    legalDlg.querySelector('.jobd-scroll').scrollTop = 0; legalDlg.querySelector('.jobd-box').classList.remove('scrolled');
   }
-  function closeLegal(){ if(legalDlg.close) legalDlg.close(); else legalDlg.removeAttribute('open'); }
-  legalDlg.addEventListener('close', function(){ body.style.overflow = ''; legalCur = null; if(/^#(impressum|datenschutz)$/.test(location.hash)) try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} });
-  legalDlg.addEventListener('click', function(e){ if(e.target === legalDlg) closeLegal(); });
+  var closeLegal = sheet(legalDlg);
+  legalDlg.addEventListener('close', function(){ legalCur = null; if(/^#(impressum|datenschutz)$/.test(location.hash)) try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} });
   document.getElementById('legalX').addEventListener('click', closeLegal);
   document.querySelectorAll('[data-legal]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); openLegal(a.getAttribute('data-legal')); }); });
   function legalFromHash(){ if(location.hash === '#impressum') openLegal('impressum'); else if(location.hash === '#datenschutz') openLegal('privacy'); }
