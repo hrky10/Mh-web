@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#141414">
 <title>MH Admin</title>
@@ -19,7 +19,7 @@
   --r:14px;--r-lg:20px;--ease:cubic-bezier(.2,.7,.2,1);--side:264px;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{margin:0;font-family:var(--body);font-size:15px;line-height:1.5;color:var(--white);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 img{display:block;max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -403,7 +403,7 @@ dialog.modal.wide{width:min(960px,calc(100vw - 24px))}
 <dialog class="crop" id="cropDlg" aria-label="Orezať fotku"></dialog>
 <div id="toasts" aria-live="polite"></div>
 <input type="file" id="filePick" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/octet-stream" multiple hidden>
-<input type="file" id="camPick" accept="image/*" capture="environment" hidden>
+<input type="file" id="camPick" accept="image/*" multiple hidden>
 
 <script src="../assets/mh-config.js"></script>
 <script type="module">
@@ -588,7 +588,7 @@ function dropZone(projectId, onDone, label) {
   return `<div class="drop" id="drop" tabindex="0" role="button" aria-label="Nahrať fotografie">
       <span class="ic">${ic('upload')}</span><b>${esc(label || 'Pretiahni sem fotky alebo klikni')}</b>
       <small>JPG, PNG, WEBP · aj viac naraz · automaticky zmenšené na 2000 px</small>
-      <div class="drop-btns"><button class="btn sm" type="button" id="pickBtn">${ic('photo')}Vybrať súbory</button><button class="btn sm" type="button" id="camBtn">${ic('camera')}Odfotiť</button></div>
+      <div class="drop-btns"><button class="btn sm" type="button" id="camBtn">${ic('photo')}Z galérie</button><button class="btn sm" type="button" id="pickBtn">${ic('folder')}Vybrať súbory</button></div>
     </div><div class="queue" id="queue"></div>`;
 }
 function wireDrop(getProjectId, onDone) {
@@ -598,7 +598,7 @@ function wireDrop(getProjectId, onDone) {
   pick.onchange = () => { const f = [...pick.files]; pick.value = ''; go(f); };
   cam.onchange = () => { const f = [...cam.files]; cam.value = ''; go(f); };
   $('#pickBtn').onclick = (e) => { e.stopPropagation(); pick.click(); };
-  $('#camBtn').onclick = (e) => { e.stopPropagation(); cam.click(); };
+  $('#camBtn').onclick = (e) => { e.stopPropagation(); cam.multiple = true; cam.click(); };
   d.onclick = () => pick.click();
   d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
   d.ondragover = (e) => { e.preventDefault(); d.classList.add('over'); };
@@ -701,12 +701,15 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
   const ro = new ResizeObserver(() => layout(false));
   // počas orezávania vypnúť priblíženie celej stránky (inak „ujdú“ tlačidlá mimo obrazovky)
   const vpMeta = document.querySelector('meta[name=viewport]'), vpOld = vpMeta ? vpMeta.content : '';
-  if (vpMeta) vpMeta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  if (vpMeta) vpMeta.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  const onVV = () => layout(false); if (window.visualViewport) visualViewport.addEventListener('resize', onVV);
+  // dialóg vždy presne na viditeľnú plochu obrazovky (aj keď je stránka priblížená / oddialená)
+  const fit = () => { const v = window.visualViewport; if (!v) return; Object.assign(dlg.style, { inset: 'auto', left: v.offsetLeft + 'px', top: v.offsetTop + 'px', width: v.width + 'px', height: v.height + 'px', maxWidth: 'none', maxHeight: 'none' }); };
+  const onVV = () => { if (!dlg.open) return; fit(); layout(false); };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', onVV); visualViewport.addEventListener('scroll', onVV); }
   return new Promise((resolve) => {
     let done = false;
-    const finish = (v) => { if (done) return; done = true; ro.disconnect(); if (window.visualViewport) visualViewport.removeEventListener('resize', onVV); if (vpMeta) vpMeta.content = vpOld; dlg.close(); resolve(v); };
+    const finish = (v) => { if (done) return; done = true; ro.disconnect(); if (window.visualViewport) { visualViewport.removeEventListener('resize', onVV); visualViewport.removeEventListener('scroll', onVV); } if (vpMeta) vpMeta.content = vpOld; dlg.close(); dlg.removeAttribute('style'); resolve(v); };
     $('[data-x]', dlg).addEventListener('click', () => finish(null));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); }, { once: true });
     const auto = $('[data-auto]', dlg); if (auto) auto.addEventListener('click', () => finish({ auto: true }));
@@ -716,7 +719,7 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
       const rect = { x: (fr.x - (cx - dims()[0] * s / 2)) / s, y: (fr.y - (cy - dims()[1] * s / 2)) / s, w: fr.w / s, h: fr.h / s };
       try { finish({ blob: await cropRender(src, rot, rect, ratio) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; $('[data-ok2]', dlg).disabled = false; }
     });
-    dlg.showModal(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); requestAnimationFrame(() => { layout(true); ro.observe(stage); });
+    fit(); dlg.showModal(); fit(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); requestAnimationFrame(() => { fit(); layout(true); ro.observe(stage); setTimeout(onVV, 350); });
   });
 }
 /* nové fotky: každú orezať na 4:3 pred nahratím */
@@ -1481,7 +1484,7 @@ async function JobEditor(id) {
         </section>
         <section class="card"><div class="card-h"><h2>Fotka</h2></div>
           <div class="cover-prev" id="jcov"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" type="button" id="jPick">${ic('photo')}Vybrať fotku</button><button class="btn sm" type="button" id="jCam">${ic('camera')}Odfotiť</button><button class="btn sm danger" type="button" id="jDelPh" hidden>${ic('trash')}Odstrániť</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" type="button" id="jCam">${ic('photo')}Z galérie</button><button class="btn sm" type="button" id="jPick">${ic('folder')}Vybrať súbor</button><button class="btn sm danger" type="button" id="jDelPh" hidden>${ic('trash')}Odstrániť</button></div>
           <p class="hint" id="jUp" style="margin:10px 0 0"></p>
         </section>
         ${!isNew ? `<button class="btn danger" id="delJ">${ic('trash')}Zmazať ponuku</button>` : ''}
@@ -1515,7 +1518,7 @@ async function JobEditor(id) {
     } catch (e) { $('#jUp').textContent = ''; toast(e.message || 'Fotku sa nepodarilo načítať', 'err'); }
   };
   $('#jPick').onclick = () => { pick.multiple = false; pick.onchange = () => { const f = pick.files[0]; pick.value = ''; pick.multiple = true; onFile(f); }; pick.click(); };
-  $('#jCam').onclick = () => { cam.onchange = () => { const f = cam.files[0]; cam.value = ''; onFile(f); }; cam.click(); };
+  $('#jCam').onclick = () => { cam.multiple = false; cam.onchange = () => { const f = cam.files[0]; cam.value = ''; onFile(f); }; cam.click(); };
   $('#jDelPh').onclick = () => { if (newPhoto) { URL.revokeObjectURL(newPhoto.preview); newPhoto = null; } else removePhoto = true; drawCov(); markDirty(); };
   if (!isNew) $('#delJ').addEventListener('click', () => deleteJob(j, () => { dirty = false; location.hash = '#/kariera'; }));
   $('#save').addEventListener('click', async () => {
