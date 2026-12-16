@@ -284,13 +284,15 @@ select.in option{background:#1F1F1F}
 .tin .flag{align-self:flex-start}
 
 /* modal & toast */
-dialog.crop{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#0B0B0C;color:#fff;overscroll-behavior:contain}
-dialog.crop[open]{display:grid;grid-template-rows:auto 1fr auto}
+dialog.crop{position:fixed;inset:0;border:0;padding:0;margin:0;width:100%;max-width:100%;height:100%;height:100dvh;max-height:100%;max-height:100dvh;background:#0B0B0C;color:#fff;overscroll-behavior:contain;touch-action:none}
+dialog.crop[open]{display:flex;flex-direction:column}
 dialog.crop::backdrop{background:#000}
 .crop-top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
-.crop-top b{font-family:var(--head);font-size:17px}.crop-top small{color:var(--s4);font-family:var(--mono);font-size:12px;margin-left:6px}
+.crop-top{gap:8px}.crop-top b{font-family:var(--head);font-size:17px;white-space:nowrap}.crop-top small{white-space:nowrap;color:var(--s4);font-family:var(--mono);font-size:12px;margin-left:6px}
 .crop-top .sp{flex:1}
-.crop-stage{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.crop-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.crop-top,.crop-bot{flex:0 0 auto}
+.crop-top .btn.p{padding:0 14px;min-height:40px}
 .crop-stage:active{cursor:grabbing}
 .crop-stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .crop-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12.5px;color:rgba(255,255,255,.6);pointer-events:none}
@@ -305,7 +307,8 @@ dialog.crop::backdrop{background:#000}
 .crop-zoom span{font-family:var(--mono);font-size:12px;color:var(--s4);min-width:42px;text-align:right}
 .crop-act{display:flex;gap:8px;flex-wrap:wrap}
 .crop-act .btn.p{flex:1 1 160px;justify-content:center}
-.crop-act .auto{flex:1 1 100%;justify-content:center}
+.crop-act .auto{flex:1 1 100%;justify-content:center;white-space:normal;text-align:center;min-width:0}
+@media (max-width:420px){.crop-top b{font-size:15px}.crop-top small{margin-left:2px}.crop-act .auto{font-size:13px}}
 @media (min-width:700px){.crop-act .auto{flex:0 1 auto}}
 .ph .tools-top [data-crop]{background:rgba(20,20,20,.75)}
 .ph .ratio{position:absolute;left:8px;bottom:44px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:rgba(242,166,90,.92);color:#1a1205}
@@ -628,8 +631,9 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
   dlg.innerHTML = `
     <div class="crop-top"><b>Orezať fotku</b>${n > 1 ? `<small>${i + 1} / ${n}</small>` : ''}<span class="sp"></span>
       <button class="btn ib" type="button" data-rot aria-label="Otočiť" title="Otočiť o 90°">${ic('rotate')}</button>
-      <button class="btn ib" type="button" data-x aria-label="Zrušiť" title="Zrušiť">${ic('x')}</button></div>
-    <div class="crop-stage"><canvas></canvas><div class="crop-hint">Posuň prstom · priblíž dvoma prstami · dvojité ťuknutie = celé</div></div>
+      <button class="btn ib" type="button" data-x aria-label="Zrušiť" title="Zrušiť">${ic('x')}</button>
+      <button class="btn p" type="button" data-ok2>${ic('check')}${n > 1 && i < n - 1 ? 'Ďalej' : 'Hotovo'}</button></div>
+    <div class="crop-stage"><canvas></canvas><div class="crop-hint">Posuň prstom · priblíž dvoma prstami · 2× ťukni = celé</div></div>
     <div class="crop-bot">
       <div class="crop-seg" role="group" aria-label="Tvar fotky">
         <button type="button" data-r="land"><i class="r-land"></i>Na šírku 4:3</button>
@@ -638,7 +642,7 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
       <label class="crop-zoom">${ic('zoom')}<input type="range" min="0" max="100" value="0" aria-label="Priblíženie"><span>100 %</span></label>
       <div class="crop-act">
         <button class="btn p" type="button" data-ok>${ic('check')}${n > 1 && i < n - 1 ? 'Použiť a ďalšia' : 'Použiť'}</button>
-        ${allowAuto && n > 1 && i < n - 1 ? `<button class="btn auto" type="button" data-auto>Všetky zvyšné (${n - i}) orezať automaticky na stred</button>` : ''}
+        ${allowAuto && n > 1 && i < n - 1 ? `<button class="btn auto" type="button" data-auto>Zvyšné (${n - i}) orezať na stred</button>` : ''}
       </div>
     </div>`;
   const stage = $('.crop-stage', dlg), cv = $('canvas', stage), ctx = cv.getContext('2d'), zoom = $('input[type=range]', dlg), zl = $('.crop-zoom span', dlg);
@@ -695,18 +699,24 @@ function cropDialog(src, { i = 0, n = 1, allowAuto = true } = {}) {
   zoom.addEventListener('input', () => zoomAt(sMin * (1 + zoom.value / 100 * 5), fr.x + fr.w / 2, fr.y + fr.h / 2));
   $('[data-rot]', dlg).addEventListener('click', () => { rot = (rot + 90) % 360; layout(true); });
   const ro = new ResizeObserver(() => layout(false));
+  // počas orezávania vypnúť priblíženie celej stránky (inak „ujdú“ tlačidlá mimo obrazovky)
+  const vpMeta = document.querySelector('meta[name=viewport]'), vpOld = vpMeta ? vpMeta.content : '';
+  if (vpMeta) vpMeta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const onVV = () => layout(false); if (window.visualViewport) visualViewport.addEventListener('resize', onVV);
   return new Promise((resolve) => {
     let done = false;
-    const finish = (v) => { if (done) return; done = true; ro.disconnect(); dlg.close(); resolve(v); };
+    const finish = (v) => { if (done) return; done = true; ro.disconnect(); if (window.visualViewport) visualViewport.removeEventListener('resize', onVV); if (vpMeta) vpMeta.content = vpOld; dlg.close(); resolve(v); };
     $('[data-x]', dlg).addEventListener('click', () => finish(null));
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); }, { once: true });
     const auto = $('[data-auto]', dlg); if (auto) auto.addEventListener('click', () => finish({ auto: true }));
+    $('[data-ok2]', dlg).addEventListener('click', () => $('[data-ok]', dlg).click());
     $('[data-ok]', dlg).addEventListener('click', async () => {
-      const b = $('[data-ok]', dlg); b.disabled = true; b.innerHTML = '<span class="spin"></span>Orezávam';
+      const b = $('[data-ok]', dlg); if (b.disabled) return; b.disabled = true; $('[data-ok2]', dlg).disabled = true; b.innerHTML = '<span class="spin"></span>Orezávam';
       const rect = { x: (fr.x - (cx - dims()[0] * s / 2)) / s, y: (fr.y - (cy - dims()[1] * s / 2)) / s, w: fr.w / s, h: fr.h / s };
-      try { finish({ blob: await cropRender(src, rot, rect, ratio) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; }
+      try { finish({ blob: await cropRender(src, rot, rect, ratio) }); } catch (e) { toast(e.message, 'err'); b.disabled = false; $('[data-ok2]', dlg).disabled = false; }
     });
-    dlg.showModal(); requestAnimationFrame(() => { layout(true); ro.observe(stage); });
+    dlg.showModal(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); requestAnimationFrame(() => { layout(true); ro.observe(stage); });
   });
 }
 /* nové fotky: každú orezať na 4:3 pred nahratím */
