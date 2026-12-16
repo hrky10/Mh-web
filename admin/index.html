@@ -1250,7 +1250,7 @@ function viewPhoto(x, pr) {
 /* =====================================================================
    TEXTY A KONTAKT
    ===================================================================== */
-const GRP = { hero: ['Úvodná obrazovka', 'Hero'], svc: ['Služby', 'Leistungen'], proj: ['Projekty', 'Projekte'], contact: ['Kontakt – sekcia', 'Kontakt'], jobs: ['Kariéra', 'Karriere'], seo: ['Google (SEO)', 'Názov a popis stránky vo vyhľadávaní'], data: ['Kontaktné údaje', 'Telefón, e-mail, pätička'] };
+const GRP = { hero: ['Úvodná obrazovka', 'Hero'], svc: ['Služby', 'Leistungen'], proj: ['Projekty', 'Projekte'], contact: ['Kontakt – sekcia', 'Kontakt'], jobs: ['Kariéra', 'Karriere'], seo: ['Google (SEO)', 'Názov a popis stránky vo vyhľadávaní'], data: ['Kontaktné údaje', 'Telefón, e-mail, pätička'], legal: ['Právne texty', 'Impressum a Datenschutz – otvoria sa z pätičky webu'] };
 async function Texts() {
   setHead('Texty a kontakt', 'Obsah webu', '');
   view.innerHTML = `<div class="skel" style="height:420px"></div>`;
@@ -1259,12 +1259,13 @@ async function Texts() {
   const orig = Object.fromEntries(rows.map(r => [r.key, { de: r.de, sk: r.sk }]));
   const order = Object.keys(GRP);
   const groups = [...new Set(rows.map(r => r.grp))].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
-  const field = (r, l) => r.multiline ? `<textarea class="in" data-k="${esc(r.key)}" data-l="${l}" rows="3">${esc(r[l])}</textarea>` : `<input class="in" data-k="${esc(r.key)}" data-l="${l}" value="${esc(r[l])}">`;
+  const field = (r, l) => r.multiline ? `<textarea class="in" data-k="${esc(r.key)}" data-l="${l}" rows="${r.grp === 'legal' ? 16 : 3}"${r.grp === 'legal' ? ` placeholder="${l === 'de' ? 'Text vlož sem (nemecky)…' : 'Text vlož sem (slovensky) – ak ostane prázdne, zobrazí sa nemecký'}"` : ''}>${esc(r[l])}</textarea>` : `<input class="in" data-k="${esc(r.key)}" data-l="${l}" value="${esc(r[l])}">`;
   view.innerHTML = `
     <div class="toolbar"><div class="seg" id="gseg">${groups.map((g, i) => `<button class="${i === 0 ? 'on' : ''}" data-g="${g}">${esc((GRP[g] || [g])[0])}</button>`).join('')}</div></div>
     ${groups.map((g, i) => `<section class="card tsec" data-sec="${g}" ${i ? 'hidden' : ''}>
       <div class="card-h"><h2>${esc((GRP[g] || [g])[0])}</h2><span class="hint">${esc((GRP[g] || ['', ''])[1])}</span></div>
       ${g !== 'data' ? `<div class="trow thead" style="padding-top:0;border:0"><span></span><span class="flag" style="justify-self:start">SK · slovensky</span><span class="flag" style="justify-self:start">DE · nemecky</span></div>` : ''}
+      ${g === 'legal' ? `<p class="hint" style="margin:0 0 14px">Vlož celý text, napr. z generátora Impressum/Datenschutz. Riadok začínajúci <b>## </b> = nadpis, <b>- </b> = odrážka, prázdny riadok = medzera. Na webe sa otvorí po kliknutí na <b>Impressum</b> / <b>Datenschutz</b> v pätičke.</p>` : ''}
       ${rows.filter(r => r.grp === g).map(r => r.single
         ? `<div class="trow single"><div class="lbl">${esc(r.label)}<small>${esc(r.key)}</small></div><div class="tin">${field(r, 'de')}</div></div>`
         : `<div class="trow"><div class="lbl">${esc(r.label)}<small>${esc(r.key)}</small></div><div class="tin"><i class="flag" hidden>SK</i>${field(r, 'sk')}</div><div class="tin"><i class="flag" hidden>DE</i>${field(r, 'de')}</div></div>`).join('')}
